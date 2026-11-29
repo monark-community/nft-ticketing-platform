@@ -316,7 +316,6 @@ interface ApiDownRow {
   error: string; // what the page says
   retry: string; // the button (or link) that tries again
   shows: (page: Page) => Locator; // the page, loaded
-  bug?: string; // the issue, while the page doesn't say it yet
 }
 
 const SIGN_IN_ERROR = "We couldn't sign you in";
@@ -329,16 +328,15 @@ const API_DOWN: ApiDownRow[] = [
   { path: '/profile', who: accounts.alex, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => heading(page, 'Account details') },
   { path: '/signup', who: 'new wallet', error: SIGN_IN_ERROR, retry: 'Sign message', shows: (page) => main(page).getByText('Create your account', { exact: true }) },
   { path: '/scan', who: accounts.scanner, error: "Couldn't load your events", retry: 'Try again', shows: (page) => main(page).getByText(CAMERA) },
-  { path: '/organizer', who: accounts.organizer, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => heading(page, 'My events'), bug: '#413' },
-  { path: '/organizer/events/new', who: accounts.organizer, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => heading(page, 'Create event'), bug: '#413' },
-  { path: `/organizer/events/${GALA.apiId}`, who: accounts.organizer, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => heading(page, GALA.title), bug: '#413' },
-  { path: '/admin', who: accounts.admin, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => page.getByText(ADMIN_INTRO), bug: '#413' },
+  { path: '/organizer', who: accounts.organizer, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => heading(page, 'My events') },
+  { path: '/organizer/events/new', who: accounts.organizer, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => heading(page, 'Create event') },
+  { path: `/organizer/events/${GALA.apiId}`, who: accounts.organizer, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => heading(page, GALA.title) },
+  { path: '/admin', who: accounts.admin, error: SIGN_IN_ERROR, retry: 'Sign in', shows: (page) => page.getByText(ADMIN_INTRO) },
 ];
 
 test.describe('outages', () => {
   for (const row of API_DOWN) {
     test(`API down: ${row.path} shows an error with a retry, and the retry works once the API is back`, async ({ page, signIn, wallet }) => {
-      test.fixme(row.bug !== undefined, `It shows "Sign in to continue" without an error (${row.bug})`);
       if (row.who === 'new wallet') await connectNewWallet(page, wallet);
       else if (row.who) await signIn(row.who, { path: row.path });
       else await page.goto(row.path);
@@ -378,15 +376,22 @@ test.describe('outages', () => {
     await expect(chainError).toHaveCount(0);
   });
 
-  // Without the chain the wallet limit falls back to "No limit" (#414): remove .fixme with the fix
-  test.fixme('chain unreachable: the wallet limit shows as unknown, not "No limit"', async ({ page, signIn }) => {
+  // Without the chain the wallet limit is unknown, not "No limit" (#414)
+  test('chain unreachable: the wallet limit shows as unknown, not "No limit", until Try again reads it', async ({ page, signIn }) => {
     await signIn(accounts.jordan, { path: `/events/${GALA.apiId}` });
-    await expect(summaryRow(page, 'Wallet Limit')).toContainText('of 4');
+    const limit = summaryRow(page, 'Wallet Limit');
+    await expect(limit).toContainText('of 4');
 
     await page.route(CHAIN, (route) => route.abort());
     await page.reload();
-    await expect(alertWith(page, 'Could not read this event from the blockchain.')).toBeVisible({ timeout: 30_000 });
-    await expect(summaryRow(page, 'Wallet Limit')).not.toContainText('No limit');
+    const chainError = alertWith(page, 'Could not read this event from the blockchain.');
+    await expect(chainError).toBeVisible({ timeout: 30_000 });
+    await expect(limit).toContainText('—');
+    await expect(limit).not.toContainText('No limit');
+
+    await page.unroute(CHAIN);
+    await chainError.getByRole('button', { name: 'Try again' }).click();
+    await expect(limit).toContainText('of 4');
   });
 
   test("chain unreachable: the organizer's event page says it can't read the chain, and Try again works", async ({ page, signIn }) => {
