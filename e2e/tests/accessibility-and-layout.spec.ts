@@ -327,11 +327,7 @@ test.describe('keyboard only', () => {
 
 // Known issues, left out of the scan until they're fixed: the rule, the elements (their selector or
 // HTML), the page when it's only on one, the issue
-const KNOWN_AXE: Array<{ rule: string; target: RegExp; path?: string; issue: string }> = [
-  // A sold-out ticket tier is dimmed with opacity, but it can still be selected: its text, and its
-  // "Sold out" badge (border-destructive/40; text boxes only have aria-invalid:border-destructive)
-  { rule: 'color-contrast', target: /opacity-55|border-destructive\/40/, path: `/events/${GALA.apiId}`, issue: '#416' },
-];
+const KNOWN_AXE: Array<{ rule: string; target: RegExp; path?: string; issue: string }> = [];
 
 interface AxeState {
   name: string;
