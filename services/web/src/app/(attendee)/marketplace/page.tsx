@@ -164,7 +164,6 @@ export default function MarketplacePage() {
             onRefresh={() => void market.reload()}
             refreshing={market.loading}
           />
-          
           <h2 ref={listingsHeading} tabIndex={-1} className="sr-only">
             Resale listings
           </h2>
