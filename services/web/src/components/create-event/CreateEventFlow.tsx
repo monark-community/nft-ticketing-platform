@@ -6,7 +6,7 @@ import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAccount } from "wagmi";
+import { useAccount, useReadContract } from "wagmi";
 
 import { CreateEventStepper } from "@/components/create-event/CreateEventStepper";
 import { DraftEditor } from "@/components/create-event/DraftEditor";
@@ -19,11 +19,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useHeldLoading } from "@/hooks/useHeldLoading";
 import { useSawLoading } from "@/hooks/useSawLoading";
 import { ApiError } from "@/lib/api";
+import { TICKET_NFT_ADDRESS, TICKET_NFT_CHAIN_ID, ticketNftAbi } from "@/lib/contracts/ticket-nft";
 import { parseStep, type FormStep } from "@/lib/create-event";
 import { fetchDraft, type DraftEvent } from "@/lib/create-event-api";
 import { formatEventDate } from "@/lib/event-details";
 import { getDraftPointer, isEventId, setDraftPointer, setStoredSaleRules } from "@/lib/create-event-storage";
 import { ROUTES } from "@/lib/nav";
+import { organizerEventHref } from "@/lib/organizer-events";
+import { contractEventIdFor } from "@/lib/publish-event";
 import { cn } from "@/lib/utils";
 
 const draftKey = (id: string | null) => ["event-draft", id] as const;
@@ -211,8 +214,18 @@ export function CreateEventFlow() {
 }
 
 // After the last step (and when opening a draft that's already published). Right after publishing
-// it prints in, with a LIVE stamp on a small ticket of the event (#372).
+// it prints in, with a LIVE stamp on a small ticket of the event (#372). An event in presale only
+// sells to its guest list, which is filled on the manage page, so the card links there (#453).
 function PublishedCard({ event, printed }: { event: DraftEvent; printed: boolean }) {
+  const presale = useReadContract({
+    address: TICKET_NFT_ADDRESS,
+    abi: ticketNftAbi,
+    chainId: TICKET_NFT_CHAIN_ID,
+    functionName: "presaleActive",
+    args: [contractEventIdFor(event.id)],
+  });
+  const inPresale = presale.data === true;
+
   return (
     <PrintIn play={printed} className="mx-auto w-full max-w-[560px]">
       <Card className="w-full items-center py-10 text-center" role="status">
@@ -224,6 +237,9 @@ function PublishedCard({ event, printed }: { event: DraftEvent; printed: boolean
           <p className="type-body-md text-secondary-foreground">
             <span className="font-semibold text-foreground">{event.title}</span> is published and its tickets are on the blockchain.
           </p>
+          {inPresale && (
+            <p className="type-body-md text-secondary-foreground">It starts in presale: only wallets on its guest list can buy. Add them on the manage page.</p>
+          )}
         </div>
         <div className="relative flex w-full max-w-[340px] items-center gap-3 overflow-hidden rounded-md border border-border-accent bg-background p-2.5 text-left" data-live-ticket>
           <span className="relative size-14 shrink-0 overflow-hidden rounded-xs">
@@ -239,9 +255,17 @@ function PublishedCard({ event, printed }: { event: DraftEvent; printed: boolean
             LIVE
           </Stamp>
         </div>
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-          <Link href={`/events/${encodeURIComponent(event.id)}`} className={cn(buttonVariants({ size: "md" }))}>
-            View the event page <ArrowRight aria-hidden="true" />
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+          {inPresale && (
+            <Link href={organizerEventHref(event)} className={cn(buttonVariants({ size: "md" }))}>
+              Add the guest list <ArrowRight aria-hidden="true" />
+            </Link>
+          )}
+          <Link
+            href={`/events/${encodeURIComponent(event.id)}`}
+            className={cn(buttonVariants({ variant: inPresale ? "secondary" : "default", size: "md" }))}
+          >
+            View the event page {!inPresale && <ArrowRight aria-hidden="true" />}
           </Link>
           <Link href={ROUTES.newEvent} className={cn(buttonVariants({ variant: "secondary", size: "md" }))}>
             Create another event
