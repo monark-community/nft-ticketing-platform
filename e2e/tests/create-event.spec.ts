@@ -667,7 +667,8 @@ test.describe('step 3: sale rules', () => {
       await expect(cap).toHaveValue('20000');
       await expect(royalty).toHaveValue('10');
       await expect(page.getByRole('switch', { name: 'Start in presale' })).not.toBeChecked();
-      await expect(page.getByRole('switch', { name: 'Start in presale' })).toBeDisabled(); // until the guest list page exists
+      await expect(page.getByRole('switch', { name: 'Start in presale' })).toBeEnabled();
+      await expect(page.getByText('Not available yet')).toHaveCount(0);
       await expect(preview).toContainText('Max 4 per wallet');
       await expect(preview).toContainText('Resale cap 2x');
       await expect(preview).toContainText('A VIP ticket (45.50 USDC) can be resold for up to 91.00 USDC before the event. You receive 10% of each resale.');

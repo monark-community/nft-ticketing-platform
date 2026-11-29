@@ -12,7 +12,6 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   parseSupply,
-  PRESALE_AVAILABLE,
   RESALE_CAP_OPTIONS,
   resaleExample,
   resalePreview,
@@ -94,7 +93,7 @@ export function SaleRulesStep({ value, errors, types, usdcDecimals, minSalesEnd,
           <Switch
             checked={startsInPresale(value)}
             onCheckedChange={(checked) => set("presale", checked)}
-            disabled={locked || !PRESALE_AVAILABLE}
+            disabled={locked}
             aria-labelledby={presaleLabelId}
             aria-describedby={presaleHintId}
             className="mt-0.5"
@@ -104,9 +103,7 @@ export function SaleRulesStep({ value, errors, types, usdcDecimals, minSalesEnd,
               Start in presale
             </span>
             <span id={presaleHintId} className="type-body-sm text-muted-foreground">
-              {PRESALE_AVAILABLE
-                ? "Only guest list wallets can buy at first. Add the guest list after creating the event."
-                : "Not available yet: it needs the guest list page. Tickets go on sale to everyone."}
+              Only guest list wallets can buy at first. Add the guest list after creating the event.
             </span>
           </div>
         </div>
