@@ -1105,6 +1105,49 @@ test.describe('publishing', () => {
     expect((await apiEvent(draft.id)).status).toBe('PUBLISHED');
   });
 
+  test('an event published in presale starts in presale, and "Your event is live" links to its manage page (#453)', async ({ page, signIn, wallet }) => {
+    const draft = await createDraft();
+    await openDraft(page, signIn, draft);
+    await pickCover(page);
+    await next(page, 'Ticket types');
+    await next(page, 'Sale rules');
+    const presale = page.getByRole('switch', { name: 'Start in presale' });
+    await presale.click();
+    await expect(presale).toBeChecked();
+    await expect(page.getByText('What buyers will see').locator('..')).toContainText('Presale first');
+    await next(page, 'Review');
+    await expect(reviewRow(page, 'Start in presale').getByRole('definition')).toHaveText('Yes');
+
+    await publishButton(page).click();
+    await expect(liveHeading(page)).toBeVisible({ timeout: 60_000 });
+    expect(sends(wallet)).toBe(4); // the event, the ticket type, the presale, opening sales
+    expect(await chainEvent(draft.contractId)).toMatchObject({ configured: true, active: true, presale: true });
+
+    await expect(page.getByText('It starts in presale: only wallets on its guest list can buy.')).toBeVisible();
+    const manage = page.getByRole('link', { name: 'Add the guest list' });
+    await expect(manage).toHaveAttribute('href', `/organizer/events/${draft.id}`);
+    await expect(page.getByRole('link', { name: 'View the event page' })).toBeVisible();
+
+    await manage.click();
+    await expect(page).toHaveURL(new RegExp(`/organizer/events/${draft.id}$`));
+    await expect(page.getByText('Guest list & presale')).toBeVisible();
+  });
+
+  test('without presale, "Your event is live" has no guest list link', async ({ page, signIn }) => {
+    const draft = await createDraft();
+    await openAtReview(page, signIn, draft);
+    await publishButton(page).click();
+    await expect(liveHeading(page)).toBeVisible({ timeout: 60_000 });
+    expect((await chainEvent(draft.contractId)).presale).toBe(false);
+
+    // The card reads presale from the contract; once it has answered, the link stays away
+    await page.reload();
+    await expect(liveHeading(page)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View the event page' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Add the guest list' })).toHaveCount(0);
+    await expect(page.getByText('It starts in presale')).toHaveCount(0);
+  });
+
   test('refreshing while a transaction is pending does not send it twice', async ({ page, signIn, wallet }) => {
     const draft = await createDraft();
     await openAtReview(page, signIn, draft);
