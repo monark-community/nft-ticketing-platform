@@ -130,7 +130,12 @@ export function SaleRulesStep({ value, errors, types, usdcDecimals, minSalesEnd,
             <Badge tone="code">
               <FlapText text={value.resaleCapBps > 0 ? `Resale cap ${formatMultiplier(value.resaleCapBps).replace("×", "x")}` : "No resale cap"} />
             </Badge>
-            {startsInPresale(value) && <Badge tone="highlight">Presale first</Badge>}
+            {/* Stamped on when the switch turns on, gone at once when it turns off (#444) */}
+            {startsInPresale(value) && (
+              <Badge tone="highlight" className="animate-[stamp-on_220ms_var(--ease-snap)_backwards]">
+                Presale first
+              </Badge>
+            )}
           </div>
           <p className="type-body-sm text-secondary-foreground">
             <RollingNumbers text={resaleExample(types, value, usdcDecimals, (v) => formatTokenAmount(v, usdcDecimals))} />
