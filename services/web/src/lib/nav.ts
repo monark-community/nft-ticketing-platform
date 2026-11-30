@@ -9,10 +9,11 @@ export const ROUTES = {
   profile: "/profile",
   signUp: "/signup", // sign in and account creation (#288)
   newEvent: "/organizer/events/new", // create event flow (#187)
+  scan: "/scan", // the ticket scanner (#287)
 } as const;
 
 // Signed out = no wallet; Connected = wallet connected but not signed in yet (SIWE);
-// then the signed-in roles. Scanners use the attendee navbar (they scan from /scan).
+// then the signed-in roles. Scanners use the attendee navbar, plus Scan tickets (#450).
 export type NavRole = "signed-out" | "connected" | "attendee" | "organizer" | "admin";
 
 type ApiRole = "USER" | "ORGANIZER" | "SCANNER" | "ADMIN";
@@ -33,11 +34,19 @@ export interface NavLink {
 const EVENTS: NavLink = { label: "Search Events", href: ROUTES.events };
 const MARKETPLACE: NavLink = { label: "Marketplace", href: ROUTES.marketplace };
 const MY_TICKETS: NavLink = { label: "My Tickets", href: ROUTES.myTickets };
+const SCAN: NavLink = { label: "Scan tickets", href: ROUTES.scan };
 
 // Organizer and Admin links only show for those roles (#282).
 // Before sign-in, My Tickets only appears while you're on that page, highlighted
 // (the "Role=Signed out, Active=My Tickets" variant used by "My Tickets / Not connected").
-export function navLinksFor(role: NavRole, pathname = ""): NavLink[] {
+// Scan tickets comes last for a wallet that can check tickets in for at least one event: its
+// scanners, its organizer and the admin (#450). The scanner works without signing in.
+export function navLinksFor(role: NavRole, pathname = "", canScan = false): NavLink[] {
+  const links = roleLinks(role, pathname);
+  return canScan && role !== "signed-out" ? [...links, SCAN] : links;
+}
+
+function roleLinks(role: NavRole, pathname: string): NavLink[] {
   switch (role) {
     case "signed-out":
     case "connected":
