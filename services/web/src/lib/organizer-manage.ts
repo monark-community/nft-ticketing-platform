@@ -220,6 +220,12 @@ export function walletsMissingFrom(existing: Array<{ wallet: string }>, wallets:
   return wallets.filter((wallet) => !known.has(wallet.toLowerCase()));
 }
 
+// The guest list and scanners newest first, so wallets added now open in at the top (#443). The API
+// returns them in no set order; a batch saved together keeps one order (by wallet) every time.
+export function newestFirst<T extends { wallet: string; created_at: string }>(entries: T[]): T[] {
+  return [...entries].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || a.wallet.localeCompare(b.wallet));
+}
+
 export type SalesStatus = "open" | "paused" | "ended";
 
 // The manage page's sales status (#451). Once the contract's end time has passed it refuses every

@@ -620,7 +620,8 @@ test.describe('free tickets', () => {
       [Array.from({ length: 101 }, (_, i) => newWallet(100 + i).address).join('\n'), 'Add at most 100 wallets at a time.'],
     ]) {
       await recipients.fill(text);
-      await expect(free.getByText(/will be issued/)).toHaveCount(0);
+      // The count stays on the page, hidden, so it can roll on from where it was (#443)
+      await expect(free.getByText(/will be issued/)).toBeHidden();
       await issue.click();
       await expect(recipients).toHaveAccessibleDescription(message);
       await expect(recipients).toHaveAttribute('aria-invalid', 'true');

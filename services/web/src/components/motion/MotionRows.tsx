@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 type Arrival = "open" | "print";
 type Change = "fold" | "shuffle";
+type RowTag = "tr" | "li";
 
 interface MotionRowsProps<T> {
   items: T[];
@@ -20,6 +21,11 @@ interface MotionRowsProps<T> {
    * the rows that stay slide to their new place and new ones open in.
    */
   change?: Change;
+  /**
+   * The row's element: a table row (default), or a list item for a list of rows like the manage
+   * page's guest list (#443). A list item has one RowCell, which holds the whole row.
+   */
+  as?: RowTag;
   rowClassName?: string;
   /** More class and style for one row, such as its print when the table replaces its placeholders (#365) */
   rowProps?: (item: T) => { className?: string; style?: CSSProperties } | undefined;
@@ -35,7 +41,7 @@ interface MotionRowsProps<T> {
 // the rows that stay slide from where they were to their new place (300 ms) and new ones open in
 // (300 ms, from 60 ms), like the Motion Guide's shuffle. The first rows show at once. With reduced
 // motion every change is instant. Each cell's content goes in a RowCell.
-export function MotionRows<T>({ items, itemKey, arrive = "open", change = "fold", rowClassName, rowProps, arriving, children }: MotionRowsProps<T>) {
+export function MotionRows<T>({ items, itemKey, arrive = "open", change = "fold", as: Row = "tr", rowClassName, rowProps, arriving, children }: MotionRowsProps<T>) {
   const reduced = useReducedMotion();
   const [seen, setSeen] = useState(items);
   const [leaving, setLeaving] = useState<Array<LeftRow & { item: T }>>([]);
@@ -60,7 +66,7 @@ export function MotionRows<T>({ items, itemKey, arrive = "open", change = "fold"
 
   // Each row's place in the table after the last change, so a shuffle can slide them from there.
   // A transform doesn't change offsetTop, so a row that is still sliding counts from where it lands.
-  const rowEls = useRef(new Map<string, HTMLTableRowElement>());
+  const rowEls = useRef(new Map<string, HTMLElement>());
   const placed = useRef(new Map<string, number>());
   useLayoutEffect(() => {
     if (!shuffle) return;
@@ -101,9 +107,9 @@ export function MotionRows<T>({ items, itemKey, arrive = "open", change = "fold"
   return rows.map(({ item, key, state }) => {
     const extra = rowProps?.(item);
     return (
-    <tr
+    <Row
       key={key}
-      ref={(row) => {
+      ref={(row: HTMLElement | null) => {
         if (row) rowEls.current.set(key, row);
         else rowEls.current.delete(key);
       }}
@@ -114,8 +120,9 @@ export function MotionRows<T>({ items, itemKey, arrive = "open", change = "fold"
       onAnimationEnd={
         state && state !== "arriving"
           ? (event) => {
-              // Every cell ends together: follow the first one (its content, for the print)
-              const cell = event.currentTarget.firstElementChild;
+              // Every cell ends together: follow the first one (its content, for the print). A list
+              // item folds and opens itself.
+              const cell = Row === "li" ? event.currentTarget : event.currentTarget.firstElementChild;
               if (state === "folding") {
                 if (event.target === cell && event.animationName === "cell-fold") setLeaving((rows) => rows.filter((r) => r.key !== key));
               } else if (state === "printing" ? event.target === cell?.firstElementChild?.firstElementChild && event.animationName === "print-in" : event.target === cell && event.animationName === "cell-open") {
@@ -126,7 +133,7 @@ export function MotionRows<T>({ items, itemKey, arrive = "open", change = "fold"
       }
     >
       {children(item, { opening: state === "opening" || state === "printing" || state === "arriving" })}
-    </tr>
+    </Row>
     );
   });
 }

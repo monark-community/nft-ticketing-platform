@@ -22,12 +22,13 @@ import { useContractNetwork } from "@/hooks/useContractNetwork";
 import { useEventOnChain } from "@/hooks/useEventOnChain";
 import { useEventOperations } from "@/hooks/useEventOperations";
 import { useHasMounted } from "@/hooks/useHasMounted";
+import { useChangeCount } from "@/hooks/useChangeCount";
 import { useHeldLoading } from "@/hooks/useHeldLoading";
 import { useNowUntil } from "@/hooks/useNowUntil";
 import { useOrganizerEvent } from "@/hooks/useOrganizerEvent";
 import { useSawLoading } from "@/hooks/useSawLoading";
 import { formatEventDate } from "@/lib/event-details";
-import { printDelay } from "@/lib/motion";
+import { printDelay, STAMP_ON_CLASS } from "@/lib/motion";
 import { eventEditorHref, publicEventHref } from "@/lib/organizer-events";
 import { salesStatus } from "@/lib/organizer-manage";
 import { ROUTES } from "@/lib/nav";
@@ -50,6 +51,10 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
   // Sales are over once the contract's end time has passed, even if they were never paused (#451)
   const now = useNowUntil(chain.event ? chain.event.endTime * 1000 : null);
   const sales = chain.event ? salesStatus(chain.event.saleActive, chain.event.endTime, now) : null;
+  const presale = chain.event ? chain.event.presaleActive && sales !== "ended" : null;
+  // Once the wallet confirms a change, the header's new status is stamped on (#443); not on load
+  const salesChanges = useChangeCount(sales);
+  const presaleChanges = useChangeCount(presale);
   // Only this event's organizer can read the guest list and scanners; skip the calls otherwise
   const canManage =
     event !== null &&
@@ -148,14 +153,16 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
                 <Badge tone="success" dot>
                   Published
                 </Badge>
-                {sales === "open" ? (
-                  <Badge tone="highlight">Sales open</Badge>
-                ) : sales === "paused" ? (
-                  <Badge tone="neutral">Sales paused</Badge>
-                ) : sales === "ended" ? (
-                  <Badge tone="neutral">Sales ended</Badge>
-                ) : null}
-                {chain.event?.presaleActive && sales !== "ended" && <Badge tone="highlight">Presale</Badge>}
+                {sales && (
+                  <Badge key={`sales-${salesChanges}`} tone={sales === "open" ? "highlight" : "neutral"} className={salesChanges > 0 ? STAMP_ON_CLASS : undefined}>
+                    {SALES_LABEL[sales]}
+                  </Badge>
+                )}
+                {presale && (
+                  <Badge key={`presale-${presaleChanges}`} tone="highlight" className={presaleChanges > 0 ? STAMP_ON_CLASS : undefined}>
+                    Presale
+                  </Badge>
+                )}
               </div>
               <h1 className="type-heading-lg text-foreground md:type-display-xl">{event.title}</h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-body-sm text-secondary-foreground">
@@ -295,6 +302,8 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
     </div>
   );
 }
+
+const SALES_LABEL = { open: "Sales open", paused: "Sales paused", ended: "Sales ended" } as const;
 
 function parseContractEventId(value: string | null): bigint | null {
   if (value === null || value.trim() === "") return null;
