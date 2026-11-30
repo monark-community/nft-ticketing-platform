@@ -138,6 +138,9 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Scrollbars inside the app are orange (#456): every scroll area inherits this. The page's own
+       scrollbar takes the root element's value instead, so it stays the browser's. */
+    scrollbar-color: var(--primary) transparent;
   }
   html {
     @apply font-sans;
