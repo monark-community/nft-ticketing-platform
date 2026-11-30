@@ -167,9 +167,8 @@ test.describe('sign-up', () => {
     await expect(page.getByText('Pending review')).toBeVisible();
   });
 
-  // TODO(#382): after a refresh, the automatic sign-in starts while wagmi is still reconnecting the
-  // wallet, fails before reaching it and shows "We couldn't sign you in". Turn on once that is fixed.
-  test.fixme("refreshing on Confirm it's you asks the wallet to sign again and stays on that step", async ({ page, wallet }) => {
+  // After a refresh, the sign-in waits until wagmi has reconnected the wallet (#382)
+  test("refreshing on Confirm it's you asks the wallet to sign again and stays on that step", async ({ page, wallet }) => {
     const person = newWallet(21);
     await wallet.use(person);
     await page.goto('/signup');
