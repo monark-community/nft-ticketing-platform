@@ -12,6 +12,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { useContractNetwork } from "@/hooks/useContractNetwork";
 import { useTransaction } from "@/hooks/useTransaction";
 import { TICKET_NFT_ADDRESS, TICKET_NFT_CHAIN_ID, ticketNftAbi } from "@/lib/contracts/ticket-nft";
+import { formatEventDate } from "@/lib/event-details";
+import type { SalesStatus } from "@/lib/organizer-manage";
 import { getManageTransactionErrorMessage } from "@/lib/organizer-manage-errors";
 import { formatTokenAmount } from "@/lib/token-amount";
 
@@ -19,15 +21,19 @@ const nft = { address: TICKET_NFT_ADDRESS, abi: ticketNftAbi, chainId: TICKET_NF
 
 interface Props {
   contractEventId: bigint;
-  saleActive: boolean;
+  status: SalesStatus;
+  endTime: number; // the contract's end time, unix seconds
   usdcDecimals: number;
   onChanged: () => void | Promise<void>;
   refetchChain: () => Promise<unknown>;
 }
 
 // Pause/resume sales and withdraw the event's revenue (#187). Both are wallet calls from the
-// organizer; the listener copies the new sale status back to the API.
-export function SalesControlsCard({ contractEventId, saleActive, usdcDecimals, onChanged, refetchChain }: Props) {
+// organizer; the listener copies the new sale status back to the API. Once the event's end time has
+// passed, sales are over whatever their status, so only the withdrawal is left (#451).
+export function SalesControlsCard({ contractEventId, status, endTime, usdcDecimals, onChanged, refetchChain }: Props) {
+  const saleActive = status === "open";
+  const ended = status === "ended";
   const network = useContractNetwork();
   const tx = useTransaction({ getErrorMessage: getManageTransactionErrorMessage });
   const [success, setSuccess] = useState<string | null>(null);
@@ -74,10 +80,14 @@ export function SalesControlsCard({ contractEventId, saleActive, usdcDecimals, o
       <CardHeader>
         <div className="flex flex-col gap-1">
           <CardTitle>Sales</CardTitle>
-          <CardDescription>Open or pause ticket sales, and collect what the event has earned.</CardDescription>
+          <CardDescription>
+            {ended
+              ? `Ticket sales ended ${formatEventDate(new Date(endTime * 1000).toISOString())}. Collect what the event has earned.`
+              : "Open or pause ticket sales, and collect what the event has earned."}
+          </CardDescription>
         </div>
         <Badge tone={saleActive ? "success" : "neutral"} dot={saleActive}>
-          {saleActive ? "Sales open" : "Sales paused"}
+          {ended ? "Sales ended" : saleActive ? "Sales open" : "Sales paused"}
         </Badge>
       </CardHeader>
 
@@ -99,16 +109,18 @@ export function SalesControlsCard({ contractEventId, saleActive, usdcDecimals, o
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button
-            variant={saleActive ? "secondary" : "default"}
-            className="flex-1"
-            onClick={toggleSales}
-            disabled={busy || !network.onContractChain}
-            loading={busy && tx.state.steps[0] === (saleActive ? "Pause ticket sales" : "Resume ticket sales")}
-          >
-            {saleActive ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-            {saleActive ? "Pause sales" : "Resume sales"}
-          </Button>
+          {!ended && (
+            <Button
+              variant={saleActive ? "secondary" : "default"}
+              className="flex-1"
+              onClick={toggleSales}
+              disabled={busy || !network.onContractChain}
+              loading={busy && tx.state.steps[0] === (saleActive ? "Pause ticket sales" : "Resume ticket sales")}
+            >
+              {saleActive ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+              {saleActive ? "Pause sales" : "Resume sales"}
+            </Button>
+          )}
           <Button
             variant="outline"
             className="flex-1"

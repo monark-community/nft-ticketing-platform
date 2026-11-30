@@ -15,6 +15,7 @@ import {
   parseWalletList,
   removeFromWhitelist,
   removeScanner,
+  salesStatus,
   ticketsLeft,
   walletsMissingFrom,
   type TicketQuery,
@@ -169,5 +170,19 @@ describe("display helpers", () => {
   it("finds wallets that aren't already on a list, ignoring case", () => {
     expect(walletsMissingFrom([{ wallet: WALLET.toLowerCase() }], [WALLET, OTHER])).toEqual([OTHER]);
     expect(walletsMissingFrom([], [WALLET])).toEqual([WALLET]);
+  });
+});
+
+describe("salesStatus (#451)", () => {
+  const end = 1_800_000_000; // the contract's end time, unix seconds
+
+  it("is open or paused before the end time, as the contract has it", () => {
+    expect(salesStatus(true, end, end * 1000 - 1)).toBe("open");
+    expect(salesStatus(false, end, end * 1000 - 1)).toBe("paused");
+  });
+
+  it("is ended from the end time on, even if sales were never paused", () => {
+    expect(salesStatus(true, end, end * 1000)).toBe("ended");
+    expect(salesStatus(false, end, end * 1000 + 60_000)).toBe("ended");
   });
 });

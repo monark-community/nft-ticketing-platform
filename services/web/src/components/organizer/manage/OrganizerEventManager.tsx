@@ -23,11 +23,13 @@ import { useEventOnChain } from "@/hooks/useEventOnChain";
 import { useEventOperations } from "@/hooks/useEventOperations";
 import { useHasMounted } from "@/hooks/useHasMounted";
 import { useHeldLoading } from "@/hooks/useHeldLoading";
+import { useNowUntil } from "@/hooks/useNowUntil";
 import { useOrganizerEvent } from "@/hooks/useOrganizerEvent";
 import { useSawLoading } from "@/hooks/useSawLoading";
 import { formatEventDate } from "@/lib/event-details";
 import { printDelay } from "@/lib/motion";
 import { eventEditorHref, publicEventHref } from "@/lib/organizer-events";
+import { salesStatus } from "@/lib/organizer-manage";
 import { ROUTES } from "@/lib/nav";
 
 // One published event's management page (#189-#194): contract details, sales, sold tickets,
@@ -45,6 +47,9 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
 
   const contractEventId = event ? parseContractEventId(event.contract_event_id) : null;
   const chain = useEventOnChain(contractEventId, wallet);
+  // Sales are over once the contract's end time has passed, even if they were never paused (#451)
+  const now = useNowUntil(chain.event ? chain.event.endTime * 1000 : null);
+  const sales = chain.event ? salesStatus(chain.event.saleActive, chain.event.endTime, now) : null;
   // Only this event's organizer can read the guest list and scanners; skip the calls otherwise
   const canManage =
     event !== null &&
@@ -143,12 +148,14 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
                 <Badge tone="success" dot>
                   Published
                 </Badge>
-                {chain.event?.saleActive ? (
+                {sales === "open" ? (
                   <Badge tone="highlight">Sales open</Badge>
-                ) : chain.event ? (
+                ) : sales === "paused" ? (
                   <Badge tone="neutral">Sales paused</Badge>
+                ) : sales === "ended" ? (
+                  <Badge tone="neutral">Sales ended</Badge>
                 ) : null}
-                {chain.event?.presaleActive && <Badge tone="highlight">Presale</Badge>}
+                {chain.event?.presaleActive && sales !== "ended" && <Badge tone="highlight">Presale</Badge>}
               </div>
               <h1 className="type-heading-lg text-foreground md:type-display-xl">{event.title}</h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-body-sm text-secondary-foreground">
@@ -220,7 +227,8 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
             ) : (
               <SalesControlsCard
                 contractEventId={contractEventId}
-                saleActive={chain.event.saleActive}
+                status={sales ?? "paused"}
+                endTime={chain.event.endTime}
                 usdcDecimals={chain.usdcDecimals}
                 onChanged={reloadAll}
                 refetchChain={chain.refetch}
