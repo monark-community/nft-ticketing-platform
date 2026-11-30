@@ -372,10 +372,10 @@ test.describe('session', () => {
     const me = (await (await page.request.get(`${API_URL}/api/users/me`)).json()) as { wallet_address: string };
     expect(me.wallet_address).toBe(accounts.jordan.address.toLowerCase());
 
-    // Jordan has no tickets: none of Alex's show
+    // Jordan has no tickets: none of Alex's ticket cards show (the Gala can still be among the upcoming events, #458)
     await page.goto('/my-tickets');
     await expect(page.getByRole('heading', { name: 'No tickets yet' })).toBeVisible();
-    await expect(page.getByText(seededEvents.gala.title)).toHaveCount(0);
+    await expect(page.getByRole('article').filter({ hasText: seededEvents.gala.title })).toHaveCount(0);
   });
 
   test('disconnecting from inside the wallet while signed in shows the app signed out', async ({ page, wallet, signIn }) => {
