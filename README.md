@@ -268,7 +268,10 @@ npm run dev                   # needs services/web/.env.local (see above)
 
 ## Deployment
 
-Coming soon
+The client demo runs the web app on Vercel and the API + PostgreSQL on Render. The web app proxies
+`/api/*` to the API so sign-in stays same-origin and works in every browser. See
+[DEPLOYMENT.md](./DEPLOYMENT.md) for the host settings, environment variables, verification
+checklist and the remaining manual steps.
 
 ## Architecture & Risks
 ### Expected Architecture

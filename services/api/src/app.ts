@@ -5,12 +5,17 @@ import cookieParser from 'cookie-parser';
 import routes from './routes';
 import logger from './lib/logger';
 import { prisma } from './lib/prisma';
+import { trustProxySetting } from './lib/trustProxy';
 
 const app = express();
 
 app.set('json replacer', (_key: string, value: unknown) =>
   typeof value === 'bigint' ? value.toString() : value
 );
+
+// The client demo runs behind Vercel and then Render (two proxies), so TRUST_PROXY=2 there makes
+// req.ip the visitor's address; local development trusts none (#447).
+app.set('trust proxy', trustProxySetting());
 
 // Security headers
 app.use(helmet());
