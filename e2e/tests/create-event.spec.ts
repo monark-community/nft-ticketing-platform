@@ -905,6 +905,25 @@ test.describe('review and drafts', () => {
 });
 
 test.describe('publishing', () => {
+  test('publishing in presale: the live card links to the manage page to add the guest list (#453)', async ({ page, signIn, wallet }) => {
+    const draft = await createDraft({ types: [GA] });
+    await openDraft(page, signIn, draft);
+    await pickCover(page);
+    await next(page, 'Ticket types');
+    await next(page, 'Sale rules');
+    await page.getByRole('switch', { name: 'Start in presale' }).click();
+    await next(page, 'Review');
+    await expect(reviewRow(page, 'Start in presale').getByRole('definition')).toHaveText('Yes');
+
+    await publishButton(page).click();
+    await expect(liveHeading(page)).toBeVisible({ timeout: 60_000 });
+    expect(sends(wallet)).toBe(4); // the event, the ticket type, the presale, opening sales
+    expect((await chainEvent(draft.contractId)).presale).toBe(true);
+    await expect(page.getByText('It starts in presale: only wallets on its guest list can buy. Add them on the manage page.')).toBeVisible();
+    await page.getByRole('link', { name: 'Add the guest list' }).click();
+    await expect(page).toHaveURL(new RegExp(`/organizer/events/${draft.id}$`));
+  });
+
   test('the four steps run in order with a wallet confirmation each, and the event is live everywhere', async ({ page, signIn, wallet }) => {
     await signIn('organizer', { path: NEW_EVENT });
     const title = `Harvest Moon Gala ${Date.now().toString(36)}`;
@@ -943,6 +962,8 @@ test.describe('publishing', () => {
       await expect(liveHeading(page)).toBeVisible({ timeout: 60_000 });
       await expect(page.getByText('is published and its tickets are on the blockchain.')).toContainText(title);
       expect(sends(wallet)).toBe(4);
+      // Not in presale, so no guest list to add (#453)
+      await expect(page.getByRole('link', { name: 'Add the guest list' })).toHaveCount(0);
     });
 
     const event = await apiEvent(id);
