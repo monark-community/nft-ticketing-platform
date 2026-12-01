@@ -12,15 +12,19 @@ works in every browser, iPhones included.
 
 ### PostgreSQL
 
-1. Create a **PostgreSQL** instance (Frankfurt or the region closest to the demo).
+1. Create a **PostgreSQL** instance in **Virginia (US East)**. Create the API web service in the
+   same region: Render's **Internal Database URL** only works within one region, and a service's
+   region can't be changed after creation. Virginia is closest to us and next to Washington, D.C.,
+   where Vercel runs the app's server code by default; Frankfurt would add a round trip across the
+   Atlantic to every API call.
 2. Copy its **Internal Database URL** (the API runs in Render too, so the internal URL is enough).
 3. Note the free-tier limits: the database expires **30 days after creation** (and is deleted 14
-   days later) and has **no backups**. Create it close to the demo and keep a local dump if the data
-   matters.
+   days later) and has **no backups**. Keep a local dump if the data matters.
 
 ### API web service
 
-1. Create a **Web Service** from this repository.
+1. Create a **Web Service** from this repository in **Virginia (US East)**, the same region as the
+   database.
 2. Root directory: `services/api`.
 3. Runtime: Node. Build command:
 
@@ -72,11 +76,12 @@ works in every browser, iPhones included.
    | `NEXT_PUBLIC_API_URL` | the web app's own https origin, e.g. `https://<app>.vercel.app` |
    | `API_ORIGIN` | the Render API origin, e.g. `https://<api>.onrender.com` |
    | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | a real WalletConnect project ID |
-   | `NEXT_PUBLIC_IPFS_GATEWAY` | `https://gateway.pinata.cloud` (or the team's gateway) |
+   | `NEXT_PUBLIC_IPFS_GATEWAY` | your dedicated Pinata gateway, `https://<your_gateway>.mypinata.cloud` (Pinata > Gateways), with no trailing slash |
 
    `API_ORIGIN` is **server-only** (the rewrite reads it); do not rename it to `NEXT_PUBLIC_*`.
    `NEXT_PUBLIC_API_URL` must be the Vercel origin, **not** the Render URL: that is what keeps the
-   login cookie on the web app's domain.
+   login cookie on the web app's domain. Use the dedicated Pinata gateway, not the public
+   `gateway.pinata.cloud`: our covers didn't load from the public one (#448).
 
 5. Deploy from `dev` first. After the release, switch the production branch to `main` in
    **Settings → Git**.
@@ -92,7 +97,7 @@ works in every browser, iPhones included.
 ## 4. Verification checklist
 
 - [ ] `https://<app>.vercel.app` loads over https.
-- [ ] `GET https://<app>.vercel.app/api/health` returns `{ "status": "ok" }` (the rewrite works).
+- [ ] `GET https://<app>.vercel.app/api/events` returns the events list as JSON (the rewrite works).
 - [ ] Sign in works on desktop and on an iPhone; the session survives a refresh.
 - [ ] `/scan` opens the camera over https.
 - [ ] A request from the deployed app shows the visitor's address in `req.ip`, not Vercel's or
