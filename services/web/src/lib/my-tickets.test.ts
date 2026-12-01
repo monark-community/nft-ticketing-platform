@@ -12,6 +12,7 @@ import {
   isSignatureRejected,
   parseTicketView,
   qrSecondsLeft,
+  listingLabel,
   ticketCountLabel,
   ticketTypeName,
   typeBadgeLabel,
@@ -46,7 +47,7 @@ function event(overrides: Partial<ApiEvent> = {}): ApiEvent {
 }
 
 function ticket(tokenId: number, overrides: Partial<OwnedTicket> = {}): OwnedTicket {
-  return { tokenId: BigInt(tokenId), eventId: BigInt(1), typeId: 0, isUsed: false, checkedInAt: null, ...overrides };
+  return { tokenId: BigInt(tokenId), eventId: BigInt(1), typeId: 0, isUsed: false, checkedInAt: null, listingPrice: null, ...overrides };
 }
 
 describe("eventHasEnded", () => {
@@ -109,6 +110,15 @@ describe("groupTickets", () => {
     ]);
   });
 
+  it("gives each listed ticket a card of its own with its price, after the ones that aren't listed (#393)", () => {
+    const { upcoming } = groupTickets([ticket(0), ticket(1, { listingPrice: "25" }), ticket(2), ticket(3, { listingPrice: "30.5" })], events, NOW);
+    expect(upcoming.map((g) => [g.tickets.map((t) => Number(t.tokenId)), g.listingPrice])).toEqual([
+      [[0, 2], null],
+      [[1], "25"],
+      [[3], "30.5"],
+    ]);
+  });
+
   it("puts used tickets and tickets for finished events under past", () => {
     const { upcoming, past } = groupTickets(
       [ticket(0), ticket(1, { isUsed: true, checkedInAt: 100 }), ticket(2, { isUsed: true, checkedInAt: 200 }), ticket(9, { eventId: BigInt(3) })],
@@ -156,6 +166,12 @@ describe("labels", () => {
   const [single] = groupTickets([ticket(12)], indexEventsByChainId([event()]), NOW).upcoming;
   const [several] = groupTickets([ticket(0), ticket(3)], indexEventsByChainId([event()]), NOW).upcoming;
   const [unknownType] = groupTickets([ticket(0, { typeId: null }), ticket(1, { typeId: null })], null, NOW).upcoming;
+
+  it("shows a listed ticket's price (#393)", () => {
+    const [listed] = groupTickets([ticket(5, { listingPrice: "25" })], null, NOW).upcoming;
+    expect(listingLabel(listed)).toBe("25.00 USDC");
+    expect(listingLabel(single)).toBeNull();
+  });
 
   it("shows the type and the count separately for several tickets", () => {
     expect(typeBadgeLabel(several)).toBe("General Admission");
@@ -258,10 +274,14 @@ describe("parseTicketView", () => {
 });
 
 describe("ownedTicketsFromApi", () => {
-  const base = { token_id: "7", status: "VALID" as const, used_at: null, event: { contract_event_id: "281474976710655" }, ticket_type: { contract_type_id: 1 } };
+  const base = { token_id: "7", status: "VALID" as const, used_at: null, listing_price: null, event: { contract_event_id: "281474976710655" }, ticket_type: { contract_type_id: 1 } };
 
   it("turns the API's tickets into owned tickets, reading BigInt strings", () => {
-    expect(ownedTicketsFromApi([base])).toEqual([{ tokenId: BigInt(7), eventId: BigInt("281474976710655"), typeId: 1, isUsed: false, checkedInAt: null }]);
+    expect(ownedTicketsFromApi([base])).toEqual([{ tokenId: BigInt(7), eventId: BigInt("281474976710655"), typeId: 1, isUsed: false, checkedInAt: null, listingPrice: null }]);
+  });
+
+  it("keeps the price of a listed ticket (#393)", () => {
+    expect(ownedTicketsFromApi([{ ...base, listing_price: "25" }])[0].listingPrice).toBe("25");
   });
 
   it("marks used tickets and keeps the check-in time in seconds", () => {
