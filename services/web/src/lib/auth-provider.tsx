@@ -39,7 +39,7 @@ function isUserRejection(error: unknown): boolean {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, isReconnecting } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const { disconnect } = useDisconnect();
 
@@ -114,6 +114,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    // After a refresh, wagmi gives the remembered wallet's address while it is still reconnecting
+    // it, before the wallet can sign: a sign-in started now fails without reaching it (#382)
+    if (isReconnecting) return;
+
     const wallet = address.toLowerCase();
     if (autoAttemptedForRef.current === wallet) return;
     autoAttemptedForRef.current = wallet;
@@ -130,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (isSessionForWallet(profile, wallet)) setUser(profile);
         else signIn();
       });
-  }, [isConnected, address, signIn]);
+  }, [isConnected, isReconnecting, address, signIn]);
 
   useEffect(() => {
     const handleSessionExpired = () => setUser(null);
