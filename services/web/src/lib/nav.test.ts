@@ -48,18 +48,18 @@ describe("navLinksFor", () => {
     expect(labels("attendee")).not.toContain("Organizer");
   });
 
-  it("adds Scan tickets last for a wallet that can scan, signed in or only connected (#450)", () => {
+  it("adds Scan Tickets last for a wallet that can scan, signed in or only connected (#450)", () => {
     const scanLabels = (role: Parameters<typeof navLinksFor>[0]) => navLinksFor(role, "", true).map((l) => l.label);
-    expect(scanLabels("connected")).toEqual(["Search Events", "Marketplace", "Scan tickets"]);
-    expect(scanLabels("attendee")).toEqual(["Search Events", "Marketplace", "My Tickets", "Scan tickets"]);
-    expect(scanLabels("organizer")).toEqual(["Search Events", "Marketplace", "My Tickets", "Organizer", "Scan tickets"]);
-    expect(scanLabels("admin")).toEqual(["Search Events", "Marketplace", "My Tickets", "Admin", "Scan tickets"]);
+    expect(scanLabels("connected")).toEqual(["Search Events", "Marketplace", "Scan Tickets"]);
+    expect(scanLabels("attendee")).toEqual(["Search Events", "Marketplace", "My Tickets", "Scan Tickets"]);
+    expect(scanLabels("organizer")).toEqual(["Search Events", "Marketplace", "My Tickets", "Organizer", "Scan Tickets"]);
+    expect(scanLabels("admin")).toEqual(["Search Events", "Marketplace", "My Tickets", "Admin", "Scan Tickets"]);
     expect(navLinksFor("attendee", "", true).at(-1)?.href).toBe(ROUTES.scan);
   });
 
-  it("never shows Scan tickets without a wallet, or to a wallet that can't scan", () => {
-    expect(navLinksFor("signed-out", "", true).map((l) => l.label)).not.toContain("Scan tickets");
-    for (const role of ["connected", "attendee", "organizer", "admin"] as const) expect(labels(role)).not.toContain("Scan tickets");
+  it("never shows Scan Tickets without a wallet, or to a wallet that can't scan", () => {
+    expect(navLinksFor("signed-out", "", true).map((l) => l.label)).not.toContain("Scan Tickets");
+    for (const role of ["connected", "attendee", "organizer", "admin"] as const) expect(labels(role)).not.toContain("Scan Tickets");
   });
 });
 

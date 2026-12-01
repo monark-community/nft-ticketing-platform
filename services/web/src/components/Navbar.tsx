@@ -21,10 +21,10 @@ import { avatarInitial, getNavRole, isActiveLink, navLinksFor, ROUTES, type NavR
 import { cn } from "@/lib/utils";
 
 // Top navigation from the Figma Navbar variants (#290).
-// Links depend on the role: Organizer only for organizers, Admin only for admins, and Scan tickets
+// Links depend on the role: Organizer only for organizers, Admin only for admins, and Scan Tickets
 // for wallets that can check tickets in (#450).
 // Below 1280 px: logo, wallet pill and a menu button that opens a sheet over the page (#282, #362).
-// The bar's links only fit from 1280 px: with Scan tickets, five of them wrapped on smaller laptops (#450).
+// The bar's links only fit from 1280 px: with Scan Tickets, five of them wrapped on smaller laptops (#450).
 export function Navbar() {
   const { address, isConnected } = useAccount();
   const { user, signIn, logout, isLoading } = useWalletAuth();

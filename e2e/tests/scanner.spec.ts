@@ -111,7 +111,7 @@ test.describe('access', () => {
   test('a scanner wallet opens the scanner from the navbar (#450)', async ({ page, signIn }) => {
     await signIn('scanner', { path: '/' });
     await openMenuIfPhone(page);
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Scan tickets', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Scan Tickets', exact: true }).click();
     await expect(page).toHaveURL(/\/scan$/);
     await expect(page.getByRole('heading', { name: 'Ticket scanner' })).toBeVisible();
   });

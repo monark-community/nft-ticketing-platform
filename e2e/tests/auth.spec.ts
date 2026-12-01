@@ -424,10 +424,10 @@ test.describe('session', () => {
   const NAVBARS: Array<{ who: string; role: Role | null; links: string[] }> = [
     { who: 'a visitor who is signed out', role: null, links: BASE_LINKS },
     { who: 'an attendee', role: 'attendee', links: [...BASE_LINKS, 'My Tickets'] },
-    // Scan tickets for wallets that can check tickets in: scanners, organizers of on-chain events, the admin (#450)
-    { who: 'a scanner', role: 'scanner', links: [...BASE_LINKS, 'My Tickets', 'Scan tickets'] },
-    { who: 'an organizer', role: 'organizer', links: [...BASE_LINKS, 'My Tickets', 'Organizer', 'Scan tickets'] },
-    { who: 'the admin', role: 'admin', links: [...BASE_LINKS, 'My Tickets', 'Admin', 'Scan tickets'] },
+    // Scan Tickets for wallets that can check tickets in: scanners, organizers of on-chain events, the admin (#450)
+    { who: 'a scanner', role: 'scanner', links: [...BASE_LINKS, 'My Tickets', 'Scan Tickets'] },
+    { who: 'an organizer', role: 'organizer', links: [...BASE_LINKS, 'My Tickets', 'Organizer', 'Scan Tickets'] },
+    { who: 'the admin', role: 'admin', links: [...BASE_LINKS, 'My Tickets', 'Admin', 'Scan Tickets'] },
   ];
 
   for (const { who, role, links } of NAVBARS) {
