@@ -34,7 +34,7 @@ export interface NavLink {
 const EVENTS: NavLink = { label: "Search Events", href: ROUTES.events };
 const MARKETPLACE: NavLink = { label: "Marketplace", href: ROUTES.marketplace };
 const MY_TICKETS: NavLink = { label: "My Tickets", href: ROUTES.myTickets };
-const SCAN: NavLink = { label: "Scan tickets", href: ROUTES.scan };
+const SCAN: NavLink = { label: "Scan Tickets", href: ROUTES.scan };
 
 // Organizer and Admin links only show for those roles (#282).
 // Before sign-in, My Tickets only appears while you're on that page, highlighted
