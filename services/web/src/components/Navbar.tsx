@@ -23,8 +23,7 @@ import { cn } from "@/lib/utils";
 // Top navigation from the Figma Navbar variants (#290).
 // Links depend on the role: Organizer only for organizers, Admin only for admins, and Scan Tickets
 // for wallets that can check tickets in (#450).
-// Below 1280 px: logo, wallet pill and a menu button that opens a sheet over the page (#282, #362).
-// The bar's links only fit from 1280 px: with Scan Tickets, five of them wrapped on smaller laptops (#450).
+// Below 768 px: logo, wallet pill and a menu button that opens a sheet over the page (#282, #362).
 export function Navbar() {
   const { address, isConnected } = useAccount();
   const { user, signIn, logout, isLoading } = useWalletAuth();
@@ -123,7 +122,7 @@ export function NavbarView({ role, ready, address, user, pathname, canScan = fal
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 md:h-[72px] md:px-10">
         <Logo className="xl:w-[280px]" />
 
-        <nav aria-label="Main" className="hidden items-center gap-8 xl:flex">
+        <nav aria-label="Main" className="hidden items-center gap-6 md:flex xl:gap-8">
           {links.map((link) => {
             const active = isActiveLink(pathname, link.href);
             return (
@@ -150,7 +149,7 @@ export function NavbarView({ role, ready, address, user, pathname, canScan = fal
           })}
         </nav>
 
-        <div className="flex items-center justify-end gap-3 xl:w-[280px]">
+        <div className="flex items-center justify-end gap-3 md:w-[280px]">
           {!ready ? (
             <span className="h-9 w-40" aria-hidden="true" />
           ) : role === "signed-out" ? (
@@ -159,11 +158,11 @@ export function NavbarView({ role, ready, address, user, pathname, canScan = fal
             <>
               {walletPill}
               {role === "connected" ? (
-                <Button size="sm" onClick={onSignIn} loading={signingIn} className="hidden xl:inline-flex">
+                <Button size="sm" onClick={onSignIn} loading={signingIn} className="hidden md:inline-flex">
                   Sign in
                 </Button>
               ) : (
-                <span className="hidden items-center gap-2 xl:flex">
+                <span className="hidden items-center gap-2 md:flex">
                   {profileChip}
                   {/* The arrow nudges towards the door on hover */}
                   <Button
@@ -184,7 +183,7 @@ export function NavbarView({ role, ready, address, user, pathname, canScan = fal
             ref={menuButtonRef}
             variant="outline"
             size="icon-sm"
-            className="xl:hidden"
+            className="md:hidden"
             onClick={() => setMenu((state) => (state === "open" ? "closing" : "open"))}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
@@ -199,12 +198,12 @@ export function NavbarView({ role, ready, address, user, pathname, canScan = fal
         <>
           {/* The page behind the menu dims; tapping it closes the menu. Nothing on the page moves. */}
           <div
-            className={cn("absolute inset-x-0 top-full h-dvh bg-black/60 xl:hidden", menu === "closing" ? "dim-out" : "dim-in")}
+            className={cn("absolute inset-x-0 top-full h-dvh bg-black/60 md:hidden", menu === "closing" ? "dim-out" : "dim-in")}
             onClick={closeMenu}
             aria-hidden="true"
           />
           {/* The sheet drops from under the navbar (220 ms) and slides back up (140 ms) */}
-          <div className="absolute inset-x-0 top-full overflow-hidden xl:hidden">
+          <div className="absolute inset-x-0 top-full overflow-hidden md:hidden">
             <div
               id="mobile-menu"
               className={cn("border-t border-border bg-background px-4 pb-6 shadow-[0_12px_24px_rgb(0_0_0/50%)]", menu === "closing" ? "sheet-out" : "sheet-in")}
