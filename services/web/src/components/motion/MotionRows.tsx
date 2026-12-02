@@ -139,11 +139,12 @@ export function MotionRows<T>({ items, itemKey, arrive = "open", change = "fold"
 }
 
 // A cell's content in MotionRows: a one-row grid, so the row can close up or open. Every cell of a
-// MotionRows row has one, as its only child.
+// MotionRows row has one, as its only child. min-w-0 keeps it as wide as its cell: a long title
+// wraps and a venue truncates instead of pushing the cell past the card on phones.
 export function RowCell({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-rows-[1fr]">
-      <div className="min-h-0">{children}</div>
+      <div className="min-h-0 min-w-0">{children}</div>
     </div>
   );
 }
