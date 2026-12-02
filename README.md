@@ -114,8 +114,9 @@ The easiest way to run the NFTokenPass platform is using Docker and Docker Compo
    Then create `services/web/.env.local` containing:
 ```
    NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=<your_project_id>
+   NEXT_PUBLIC_IPFS_GATEWAY=https://<your_gateway>.mypinata.cloud
 ```
-   Without it, the web app returns a 500 error.
+   Without the WalletConnect project ID, the web app returns a 500 error. The gateway is our Pinata dedicated gateway (Pinata > Gateways, no slash at the end); without it, event covers load from the public gateway, which may not serve them.
 
 3. **Build and start the services:**
 ```bash
