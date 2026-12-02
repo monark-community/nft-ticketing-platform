@@ -858,6 +858,12 @@ tr[data-row="folding"] > td > div { animation: cell-fold-inner 200ms ease-in for
 tr:is([data-row="opening"], [data-row="printing"]) > td { animation: cell-open 300ms var(--ease-arrive) backwards; }
 tr:is([data-row="opening"], [data-row="printing"]) > td > div { animation: cell-open-inner 300ms var(--ease-arrive) backwards; }
 tr[data-row] > td > div > div { overflow: hidden; }
+/* The same for a list of rows (MotionRows as="li", #443): the item itself closes up or opens */
+li[data-row="folding"] { animation: cell-fold 200ms ease-in forwards; }
+li[data-row="folding"] > div { animation: cell-fold-inner 200ms ease-in forwards; }
+li[data-row="opening"] { animation: cell-open 300ms var(--ease-arrive) backwards; }
+li[data-row="opening"] > div { animation: cell-open-inner 300ms var(--ease-arrive) backwards; }
+li[data-row] > div > div { overflow: hidden; }
 /* A decision prints into its table like a receipt line, after it opens */
 tr[data-row="printing"] > td > div > div { animation: print-in 400ms linear 120ms backwards; }
 /* Refresh: the arrows turn once */

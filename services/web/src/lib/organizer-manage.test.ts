@@ -11,10 +11,12 @@ import {
   fetchWhitelist,
   formatTicketPrice,
   manageApiErrorMessage,
+  newestFirst,
   MAX_BATCH_SIZE,
   parseWalletList,
   removeFromWhitelist,
   removeScanner,
+  salesStatus,
   ticketsLeft,
   walletsMissingFrom,
   type TicketQuery,
@@ -169,5 +171,30 @@ describe("display helpers", () => {
   it("finds wallets that aren't already on a list, ignoring case", () => {
     expect(walletsMissingFrom([{ wallet: WALLET.toLowerCase() }], [WALLET, OTHER])).toEqual([OTHER]);
     expect(walletsMissingFrom([], [WALLET])).toEqual([WALLET]);
+  });
+
+  it("puts the guest list and scanners newest first, a batch in one order every time (#443)", () => {
+    const older = { wallet: "0xcc", created_at: "2026-11-20T10:00:00.000Z" };
+    const batchB = { wallet: "0xbb", created_at: "2026-11-27T10:00:00.000Z" };
+    const batchA = { wallet: "0xaa", created_at: "2026-11-27T10:00:00.000Z" };
+    expect(newestFirst([older, batchB, batchA])).toEqual([batchA, batchB, older]);
+    expect(newestFirst([batchA, older, batchB])).toEqual([batchA, batchB, older]);
+    const list = [older, batchA];
+    newestFirst(list);
+    expect(list).toEqual([older, batchA]); // the original list isn't reordered
+  });
+});
+
+describe("salesStatus (#451)", () => {
+  const end = 1_800_000_000; // the contract's end time, unix seconds
+
+  it("is open or paused before the end time, as the contract has it", () => {
+    expect(salesStatus(true, end, end * 1000 - 1)).toBe("open");
+    expect(salesStatus(false, end, end * 1000 - 1)).toBe("paused");
+  });
+
+  it("is ended from the end time on, even if sales were never paused", () => {
+    expect(salesStatus(true, end, end * 1000)).toBe("ended");
+    expect(salesStatus(false, end, end * 1000 + 60_000)).toBe("ended");
   });
 });

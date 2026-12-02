@@ -3,6 +3,7 @@
 import { ExternalLink, RefreshCw, Ticket } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { FlapText, MotionRows, RowCell } from "@/components/motion";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
   TICKETS_PAGE_SIZE,
   type ManageTicket,
 } from "@/lib/organizer-manage";
+import { cn } from "@/lib/utils";
 
 // After issuing free tickets the listener needs a few seconds to save them, so the table asks
 // again quickly until the issued count changes instead of waiting for the regular refresh.
@@ -178,7 +180,12 @@ export function TicketsCard({ eventId, ticketTypes, usdcDecimals, explorerUrl, r
             tabIndex={tableScrolls ? 0 : undefined}
             className="overflow-x-auto rounded-md border border-border outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20"
           >
-            <table className="w-full min-w-[760px] text-left">
+            <table
+              // Dimmed only when a new filter or page takes a moment, like the admin's events table, so
+              // a quick answer goes straight to the rows shuffling (#443)
+              className={cn("w-full min-w-[760px] text-left transition-opacity", tickets.switching && "opacity-60 delay-250")}
+              aria-busy={tickets.switching}
+            >
               <caption className="sr-only">Tickets of this event</caption>
               <thead className="border-b border-border bg-background/50">
                 <tr>
@@ -192,14 +199,11 @@ export function TicketsCard({ eventId, ticketTypes, usdcDecimals, explorerUrl, r
                 </tr>
               </thead>
               <tbody>
-                {tickets.tickets.map((ticket) => (
-                  <TicketRow
-                    key={ticket.token_id}
-                    ticket={ticket}
-                    usdcDecimals={usdcDecimals}
-                    explorerUrl={explorerUrl}
-                  />
-                ))}
+                {/* A new filter or page shuffles the rows like the admin's events table; tickets that
+                    arrive (just issued, just bought) open in at the top (#443) */}
+                <MotionRows items={tickets.tickets} itemKey={(ticket) => String(ticket.token_id)} change="shuffle" rowClassName="border-b border-border last:border-0">
+                  {(ticket) => <TicketCells ticket={ticket} usdcDecimals={usdcDecimals} explorerUrl={explorerUrl} />}
+                </MotionRows>
               </tbody>
             </table>
           </div>
@@ -227,14 +231,15 @@ export function TicketsCard({ eventId, ticketTypes, usdcDecimals, explorerUrl, r
   );
 }
 
-function TicketRow({ ticket, usdcDecimals, explorerUrl }: { ticket: ManageTicket; usdcDecimals: number; explorerUrl: string | null }) {
+// One ticket's cells. "Valid" flips to "Checked in" when the table refreshes after a check-in (#443).
+function TicketCells({ ticket, usdcDecimals, explorerUrl }: { ticket: ManageTicket; usdcDecimals: number; explorerUrl: string | null }) {
   const ownerUrl = explorerAddressUrl(explorerUrl, ticket.owner_wallet);
 
   return (
-    <tr className="border-b border-border last:border-0">
-      <td className="px-4 py-3 type-mono-address text-foreground">#{ticket.token_id}</td>
-      <td className="px-4 py-3 type-body-sm text-foreground">{ticket.ticket_type.name}</td>
-      <td className="px-4 py-3">
+    <>
+      <Td className="type-mono-address text-foreground">#{ticket.token_id}</Td>
+      <Td className="type-body-sm text-foreground">{ticket.ticket_type.name}</Td>
+      <Td>
         <span className="flex items-center gap-1.5">
           <span className="font-mono type-body-sm text-foreground" title={ticket.owner_wallet}>
             {shortAddress(ticket.owner_wallet)}
@@ -251,35 +256,47 @@ function TicketRow({ ticket, usdcDecimals, explorerUrl }: { ticket: ManageTicket
             </a>
           )}
         </span>
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td>
         <Badge tone={ticket.status === "USED" ? "neutral" : "success"}>
-          {ticket.status === "USED" ? "Checked in" : "Valid"}
+          <FlapText text={ticket.status === "USED" ? "Checked in" : "Valid"} stagger={20} />
         </Badge>
-      </td>
-      <td className="px-4 py-3">
+      </Td>
+      <Td>
         <Badge tone={ticket.kind === "issued" ? "highlight" : "neutral"}>
           {ticket.kind === "issued" ? "Issued free" : "Bought"}
         </Badge>
-      </td>
-      <td className="px-4 py-3 text-right">
+      </Td>
+      <Td className="text-right">
         <p className="type-body-sm text-foreground">{formatTicketPrice(ticket.purchase_price, usdcDecimals)}</p>
         {ticket.listing_price !== null && (
           <p className="type-body-sm text-muted-foreground">Listed at {formatTicketPrice(ticket.listing_price, usdcDecimals)}</p>
         )}
-      </td>
-      <td className="px-4 py-3 type-body-sm text-secondary-foreground">
+      </Td>
+      <Td className="type-body-sm text-secondary-foreground">
         <time dateTime={ticket.minted_at}>{formatShortDate(ticket.minted_at)}</time>
-      </td>
-    </tr>
+      </Td>
+    </>
   );
 }
 
+// A table cell whose content can close up or open with its row (MotionRows)
+function Td({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <td className={cn("px-4 py-3", className)}>
+      <RowCell>{children}</RowCell>
+    </td>
+  );
+}
+
+// Mono like the dashboard's numbers, so a new count flips only the digits that changed (#443)
 function Summary({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-md border border-border bg-background/50 px-3 py-2">
       <dt className="type-label-sm text-muted-foreground">{label}</dt>
-      <dd className="type-heading-sm text-foreground">{value.toLocaleString("en-US")}</dd>
+      <dd className="font-mono text-xl leading-8 font-semibold text-foreground">
+        <FlapText text={value.toLocaleString("en-US")} stagger={30} />
+      </dd>
     </div>
   );
 }

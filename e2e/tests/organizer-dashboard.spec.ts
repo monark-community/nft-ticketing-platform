@@ -286,6 +286,35 @@ test.describe('sales', () => {
     await buyer.close();
   });
 
+  test('once the event has ended, sales show as ended, with no Pause or Presale, and the revenue can still be withdrawn (#451)', async ({ page, signIn, wallet }) => {
+    const event = await createPublishedEvent({ title: 'Dashboard Ended Night', startsInDays: 10, salesEndInDays: 60 / 86_400, perWalletLimit: 0 });
+    await chain.buyTickets(accounts.jordan, { eventId: event.contractId });
+    await (await chain.ticketNft(accounts.organizer).setPresaleActive(event.contractId, true)).wait();
+    // Past the end on the chain, and on the organizer's clock (the page compares the contract's end
+    // time with it; the local chain's clock can run ahead of the real one)
+    await chain.increaseTime(120);
+    expect(await chain.chainNow()).toBeGreaterThan(event.salesEnd);
+    await page.clock.setFixedTime(new Date((event.salesEnd + 60) * 1000));
+
+    await openManage(page, signIn, event);
+    const sales = card(page, 'Sales');
+    await expect(sales.getByText('Sales ended', { exact: true })).toBeVisible();
+    await expect(sales).toContainText('Ticket sales ended');
+    await expect(sales.getByRole('button', { name: /^(Pause|Resume) sales$/ })).toHaveCount(0);
+    // The page's header says the same, though on the chain sales and the presale are still on
+    expect(await chainEvent(event)).toMatchObject({ active: true, presale: true });
+    const header = main(page).locator('header').first();
+    await expect(header.getByText('Sales ended', { exact: true })).toBeVisible();
+    await expect(header.getByText('Sales open', { exact: true })).toHaveCount(0);
+    await expect(header.getByText('Presale', { exact: true })).toHaveCount(0);
+
+    const sent = wallet.requests.length;
+    await sales.getByRole('button', { name: 'Withdraw revenue' }).click();
+    await done(sales, 'Withdrawal confirmed. The revenue is in your wallet.');
+    expect(sendsSince(wallet, sent)).toBe(1);
+    await expect(sales).toContainText('0.00 USDC');
+  });
+
   test('withdraw takes exactly the unwithdrawn sales revenue; the numbers follow sales, resales and withdrawals', async ({ page, signIn }) => {
     const event = await createPublishedEvent({ title: 'Dashboard Revenue Night', perWalletLimit: 0, royaltyPercent: 10, ticketTypes: [{ name: 'General Admission', price: 20, supply: 100 }] });
     // Nothing sold yet
@@ -591,7 +620,8 @@ test.describe('free tickets', () => {
       [Array.from({ length: 101 }, (_, i) => newWallet(100 + i).address).join('\n'), 'Add at most 100 wallets at a time.'],
     ]) {
       await recipients.fill(text);
-      await expect(free.getByText(/will be issued/)).toHaveCount(0);
+      // The count stays on the page, hidden, so it can roll on from where it was (#443)
+      await expect(free.getByText(/will be issued/)).toBeHidden();
       await issue.click();
       await expect(recipients).toHaveAccessibleDescription(message);
       await expect(recipients).toHaveAttribute('aria-invalid', 'true');

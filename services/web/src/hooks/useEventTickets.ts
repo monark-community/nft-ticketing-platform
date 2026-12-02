@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import {
   fetchEventTickets,
@@ -17,7 +17,8 @@ type RefetchInterval = number | false | ((data: EventTickets | undefined) => num
 
 // The event's tickets, owners and check-in state (#190). The listener writes resales and check-ins
 // to the API, so this refreshes on its own while the page is open. Callers can shorten the interval
-// after issuing free tickets until the listener saves the new rows.
+// after issuing free tickets until the listener saves the new rows. A new filter or page keeps the
+// rows on screen until its answer arrives, so they can shuffle into the new ones (#443).
 export function useEventTickets(eventId: string, query: TicketQuery, refetchInterval: RefetchInterval = TICKETS_REFRESH_MS) {
   const page = query.page ?? 1;
   const limit = query.limit ?? TICKETS_PAGE_SIZE;
@@ -38,6 +39,7 @@ export function useEventTickets(eventId: string, query: TicketQuery, refetchInte
     enabled: Boolean(eventId),
     refetchInterval: (q) =>
       typeof refetchInterval === "function" ? refetchInterval(q.state.data) : refetchInterval,
+    placeholderData: keepPreviousData,
   });
 
   return {
@@ -46,6 +48,8 @@ export function useEventTickets(eventId: string, query: TicketQuery, refetchInte
     total: result.data?.total ?? 0,
     loading: result.isPending,
     fetching: result.isFetching,
+    /** The rows are the last filter's or page's, while the new one loads */
+    switching: result.isPlaceholderData,
     error: result.error ? "Could not load the event's tickets. Check your connection and try again." : null,
     reload: () => result.refetch(),
   };
