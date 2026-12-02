@@ -25,6 +25,16 @@ describe("TicketNFT - Upgrades", function () {
         await ticketNFT.connect(organizer).issueTickets(1, 0, [attendee.address]);
     });
 
+    it("is named NFTokenPass (NFTP), and keeps its name after an upgrade", async function () {
+        expect(await ticketNFT.name()).to.equal("NFTokenPass");
+        expect(await ticketNFT.symbol()).to.equal("NFTP");
+
+        const V2 = await ethers.getContractFactory("TicketNFTV2Mock");
+        const upgraded = await upgrades.upgradeProxy(await ticketNFT.getAddress(), V2);
+        expect(await upgraded.name()).to.equal("NFTokenPass");
+        expect(await upgraded.symbol()).to.equal("NFTP");
+    });
+
     it("keeps the same address and all existing data after an upgrade", async function () {
         const proxyAddress = await ticketNFT.getAddress();
 

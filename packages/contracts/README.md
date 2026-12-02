@@ -1,6 +1,6 @@
-# NFTicketPass — Smart Contracts
+# NFTokenPass — Smart Contracts
 
-Solidity smart contracts for NFTicketPass, a blockchain-based NFT ticketing platform. Built with Hardhat, OpenZeppelin, and deployed on Sepolia testnet.
+Solidity smart contracts for NFTokenPass, a blockchain-based NFT ticketing platform. Built with Hardhat, OpenZeppelin, and deployed on Sepolia testnet.
 
 ## What it does
 
