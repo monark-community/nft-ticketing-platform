@@ -1,8 +1,10 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { RollingNumber } from "@/components/motion";
+import { WalletList } from "@/components/organizer/manage/WalletList";
 import { TransactionStatus } from "@/components/TransactionStatus";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -170,7 +172,7 @@ export function WhitelistCard({
           <CardDescription>Choose who can buy during the presale. The list is saved here and on-chain.</CardDescription>
         </div>
         <Badge tone="neutral">
-          {entries.length.toLocaleString("en-US")} {entries.length === 1 ? "wallet" : "wallets"}
+          <RollingNumber value={entries.length.toLocaleString("en-US")} /> {entries.length === 1 ? "wallet" : "wallets"}
         </Badge>
       </CardHeader>
 
@@ -220,38 +222,15 @@ export function WhitelistCard({
 
       {info && <Alert tone="info" title="Already on the guest list">{info}</Alert>}
 
-      {loading ? (
-        <p className="type-body-sm text-muted-foreground" role="status">
-          Loading the guest list…
-        </p>
-      ) : entries.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border px-4 py-6 text-center type-body-sm text-secondary-foreground">
-          No wallets yet. Add the first one above.
-        </p>
-      ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
-          {entries.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="font-mono type-body-sm text-foreground" title={entry.wallet}>
-                  {shortAddress(entry.wallet)}
-                </span>
-                <Badge tone={entry.synced_to_chain ? "success" : "warning"}>{entry.synced_to_chain ? "On-chain" : "Pending"}</Badge>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => removeWallet(entry.wallet)}
-                disabled={locked}
-                loading={removing === entry.wallet}
-              >
-                <Trash2 aria-hidden="true" />
-                Remove
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <WalletList
+        entries={entries}
+        loading={loading}
+        loadingText="Loading the guest list…"
+        emptyText="No wallets yet. Add the first one above."
+        removing={removing}
+        locked={locked}
+        onRemove={removeWallet}
+      />
 
       <TransactionStatus
         state={tx.state}

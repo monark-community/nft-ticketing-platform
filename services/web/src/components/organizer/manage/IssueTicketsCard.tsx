@@ -3,6 +3,7 @@
 import { Gift, Ticket } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { RollingNumber } from "@/components/motion";
 import { TransactionStatus } from "@/components/TransactionStatus";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,12 @@ export function IssueTicketsCard({
   const parsed = text.trim() === "" ? null : parseWalletList(text);
   const recipients = parsed && !parsed.error ? parsed.wallets : [];
   const left = selected ? selected.remaining : 0;
+  // The count stays on the page while an address is being typed (the list isn't valid until it's
+  // complete), so it rolls from the last count to the new one as you type or paste (#443)
+  const listed = parsed !== null && !parsed.error;
+  const [count, setCount] = useState(recipients.length);
+  const shownCount = listed ? recipients.length : parsed === null ? 0 : count;
+  if (shownCount !== count) setCount(shownCount);
 
   async function issue() {
     setError(null);
@@ -164,15 +171,13 @@ export function IssueTicketsCard({
             )}
           </Field>
 
-          {parsed && !parsed.error && (
-            <p className="type-body-sm text-muted-foreground" aria-live="polite">
-              {recipients.length} {recipients.length === 1 ? "ticket" : "tickets"} will be issued
-              {parsed.duplicates > 0
-                ? ` · ${parsed.duplicates} duplicate ${parsed.duplicates === 1 ? "entry" : "entries"} ignored`
-                : ""}
-              .
-            </p>
-          )}
+          <p className="type-body-sm text-muted-foreground" aria-live="polite" hidden={!listed}>
+            <RollingNumber value={count} /> {count === 1 ? "ticket" : "tickets"} will be issued
+            {listed && parsed.duplicates > 0
+              ? ` · ${parsed.duplicates} duplicate ${parsed.duplicates === 1 ? "entry" : "entries"} ignored`
+              : ""}
+            .
+          </p>
 
           <div>
             <Button

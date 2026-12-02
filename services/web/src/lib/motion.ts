@@ -13,6 +13,9 @@ export const EASE = {
   snap: "cubic-bezier(0.3, 1.6, 0.5, 1)",
 } as const;
 
+/** A status that changes is stamped on, like the admin's decisions (220 ms, small overshoot; #443) */
+export const STAMP_ON_CLASS = "animate-[stamp-on_220ms_var(--ease-snap)_backwards]";
+
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /** True when the system asks for reduced motion. False on the server. */

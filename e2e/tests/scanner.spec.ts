@@ -15,6 +15,7 @@ import {
   entryQr,
   expect,
   newWallet,
+  openMenuIfPhone,
   seededEvents,
   test,
   waitForSync,
@@ -107,6 +108,14 @@ const sends = (scanner: ScannerSession) => scanner.wallet.requests.filter((metho
 // --- Access --------------------------------------------------------------------------------------
 
 test.describe('access', () => {
+  test('a scanner wallet opens the scanner from the navbar (#450)', async ({ page, signIn }) => {
+    await signIn('scanner', { path: '/' });
+    await openMenuIfPhone(page);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Scan Tickets', exact: true }).click();
+    await expect(page).toHaveURL(/\/scan$/);
+    await expect(page.getByRole('heading', { name: 'Ticket scanner' })).toBeVisible();
+  });
+
   test('no wallet connected: asked to connect the scanner wallet', async ({ page }) => {
     await page.goto('/scan');
     await expect(page.getByRole('heading', { name: 'Connect the scanner wallet' })).toBeVisible();

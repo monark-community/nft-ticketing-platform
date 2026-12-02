@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 export interface JwtPayload {
   wallet_address: string;
   role: string;
+  exp?: number; // when the session ends, in seconds (set by jwt.sign's expiresIn)
 }
 
 declare global {

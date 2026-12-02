@@ -23,8 +23,14 @@ export async function getMe(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // profile_complete is false until the email step of account creation is done
-    res.json({ ...user, profile_complete: user.email !== null });
+    // profile_complete is false until the email step of account creation is done.
+    // session_expires_at: when this sign-in ends, so the app can sign out on time (#478)
+    const exp = req.user!.exp;
+    res.json({
+      ...user,
+      profile_complete: user.email !== null,
+      session_expires_at: exp ? new Date(exp * 1000).toISOString() : null,
+    });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch user' });
   }
