@@ -158,6 +158,14 @@ async function openDashboard(page: Page, signIn: SignIn, who: Account | 'organiz
   await expect(main(page).getByRole('status', { name: 'Loading your events' })).toHaveCount(0);
 }
 
+// The dashboard's tab comes back to the front (a test's page never leaves it, so say it did)
+async function showTab(page: Page) {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
 // The manage page of an event, once it has read the event from the chain
 async function openManage(page: Page, signIn: SignIn, event: { apiId: string; title: string }, who: Account | 'organizer' = 'organizer') {
   await signIn(who, { path: manageUrl(event) });
@@ -246,6 +254,26 @@ test.describe('My events', () => {
     await expect(main(page).getByRole('heading', { name: 'No events yet' })).toBeVisible();
     await expect(main(page).getByText('Create your first event and it will appear here.')).toBeVisible();
     await expect(main(page).getByRole('link', { name: 'Create event' })).toHaveAttribute('href', '/organizer/events/new');
+  });
+
+  test('coming back to the tab reloads the list quietly, and a reload that fails keeps the rows (#455)', async ({ page, signIn }) => {
+    const event = await createPublishedEvent({ title: 'Dashboard Tab Show', perWalletLimit: 0, ticketTypes: [{ name: 'General Admission', price: 20, supply: 100 }] });
+    await openDashboard(page, signIn);
+    await expect(eventRow(page, 'Dashboard Tab Show')).toContainText('0 / 100');
+
+    // A ticket sells while the tab is in the background
+    await chain.buyTickets(accounts.alex, { eventId: event.contractId });
+    await waitForSync();
+    await showTab(page);
+    await expect(eventRow(page, 'Dashboard Tab Show')).toContainText('1 / 100');
+
+    // A reload that fails leaves the rows as they are, with no error over them
+    await page.route('**/api/events/mine', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+    const failed = page.waitForResponse((response) => response.url().endsWith('/api/events/mine') && response.status() === 500);
+    await showTab(page);
+    await failed;
+    await expect(eventRow(page, 'Dashboard Tab Show')).toContainText('1 / 100');
+    await expect(main(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
   });
 });
 
