@@ -157,7 +157,7 @@ function byDate(direction: "asc" | "desc") {
       if (tb === null) return -1;
       return direction === "asc" ? ta - tb : tb - ta;
     }
-    return compareBigInt(a.eventId, b.eventId) || a.key.localeCompare(b.key);
+    return compareBigInt(a.eventId, b.eventId) || a.key.localeCompare(b.key, undefined, { numeric: true });
   };
 }
 

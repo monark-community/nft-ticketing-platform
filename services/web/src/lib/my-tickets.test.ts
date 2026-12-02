@@ -119,6 +119,15 @@ describe("groupTickets", () => {
     ]);
   });
 
+  it("puts listed tickets in token order after their group, even the group's first ticket (#393)", () => {
+    const { upcoming } = groupTickets([ticket(9, { listingPrice: "25" }), ticket(10, { listingPrice: "30" }), ticket(11)], events, NOW);
+    expect(upcoming.map((g) => [g.tickets.map((t) => Number(t.tokenId)), g.listingPrice])).toEqual([
+      [[11], null],
+      [[9], "25"],
+      [[10], "30"],
+    ]);
+  });
+
   it("puts used tickets and tickets for finished events under past", () => {
     const { upcoming, past } = groupTickets(
       [ticket(0), ticket(1, { isUsed: true, checkedInAt: 100 }), ticket(2, { isUsed: true, checkedInAt: 200 }), ticket(9, { eventId: BigInt(3) })],
