@@ -157,26 +157,27 @@ export function NavbarView({ role, ready, address, user, pathname, canScan = fal
           ) : (
             <>
               {walletPill}
-              {role === "connected" ? (
-                <Button size="sm" onClick={onSignIn} loading={signingIn} className="hidden md:inline-flex">
-                  Sign in
-                </Button>
-              ) : (
-                <span className="hidden items-center gap-2 md:flex">
-                  {profileChip}
-                  {/* The arrow nudges towards the door on hover */}
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={onLogout}
-                    aria-label="Disconnect wallet"
-                    title="Disconnect wallet"
-                    className="[&_svg]:transition-transform [&_svg]:duration-fast hover:[&_svg]:translate-x-0.5"
-                  >
-                    <LogOut />
+              {/* Connected but not signed in can disconnect too (#478) */}
+              <span className="hidden items-center gap-2 md:flex">
+                {role === "connected" ? (
+                  <Button size="sm" onClick={onSignIn} loading={signingIn}>
+                    Sign in
                   </Button>
-                </span>
-              )}
+                ) : (
+                  profileChip
+                )}
+                {/* The arrow nudges towards the door on hover */}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={onLogout}
+                  aria-label="Disconnect wallet"
+                  title="Disconnect wallet"
+                  className="[&_svg]:transition-transform [&_svg]:duration-fast hover:[&_svg]:translate-x-0.5"
+                >
+                  <LogOut />
+                </Button>
+              </span>
             </>
           )}
           <Button
@@ -238,7 +239,7 @@ export function NavbarView({ role, ready, address, user, pathname, canScan = fal
                 Sign in
               </Button>
             )}
-            {signedIn && (
+            {(signedIn || role === "connected") && (
               <Button variant="ghost" onClick={onLogout} className="w-full">
                 <LogOut /> Disconnect wallet
               </Button>

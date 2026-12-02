@@ -50,13 +50,29 @@ async function signOutFromNavbar(page: Page) {
   await page.getByRole('banner').getByRole('button', { name: 'Disconnect wallet' }).click();
 }
 
-/** A session token like the API's, signed with the test stack's secret, that expired an hour ago */
-function expiredSessionToken(account: Account, role: string): string {
+/** A session token like the API's, signed with the test stack's secret, that ends in `seconds` (in the past when negative) */
+function sessionToken(account: Account, role: string, seconds: number): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const now = Math.floor(Date.now() / 1000);
-  const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ wallet_address: account.address.toLowerCase(), role, iat: now - 2 * 3600, exp: now - 3600 })}`;
+  const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ wallet_address: account.address.toLowerCase(), role, iat: now - 3600, exp: now + seconds })}`;
   return `${unsigned}.${createHmac('sha256', JWT_SECRET).update(unsigned).digest('base64url')}`;
 }
+
+/** A session token that expired an hour ago */
+const expiredSessionToken = (account: Account, role: string) => sessionToken(account, role, -3600);
+
+/** The tab comes back to the front (a test's page never leaves it, so say it did) */
+async function showTab(page: Page) {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+/** The page has looked up the session after loading (GET /api/users/me answered) */
+const sessionLookedUp = (page: Page) => page.waitForResponse((response) => response.url() === `${API_URL}/api/users/me` && response.request().method() === 'GET');
+
+const signInToSeeProfile = (page: Page) => page.getByRole('heading', { name: 'Sign in to see your profile' });
 
 /** Signs up a new wallet from /signup?next=<next> and returns once the account is created */
 async function signUpWithNext(page: Page, wallet: TestWallet, person: Account, next: string) {
@@ -377,7 +393,7 @@ test.describe('session', () => {
     await expect(page.getByRole('article').filter({ hasText: seededEvents.gala.title })).toHaveCount(0);
   });
 
-  test('disconnecting from inside the wallet while signed in shows the app signed out', async ({ page, wallet, signIn }) => {
+  test('disconnecting from inside the wallet while signed in signs the app out, and connecting again asks to sign (#478)', async ({ page, context, wallet, signIn }) => {
     await signIn('attendee', { path: '/profile' });
     await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
 
@@ -386,6 +402,106 @@ test.describe('session', () => {
     await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
     await expect(page.getByRole('banner').getByRole('button', { name: 'Connect wallet', exact: true })).toBeVisible();
     await expect(page.getByLabel('Email')).toHaveCount(0);
+    // The session ended with the wallet, so the same wallet connecting again signs again
+    await expect.poll(() => hasSession(context)).toBe(false);
+    const signatures = signatureCount(wallet);
+    await connectFromNavbar(page);
+    await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+    expect(signatureCount(wallet)).toBe(signatures + 1);
+  });
+
+  test('switching to another account and back asks the first account to sign again (#478)', async ({ page, wallet, signIn }) => {
+    await signIn('attendee', { path: '/profile' });
+    await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+
+    const before = signatureCount(wallet);
+    wallet.rejectNext('sign');
+    await wallet.switchAccount(accounts.jordan);
+    await expect(signInToSeeProfile(page)).toBeVisible();
+    await expect.poll(() => signatureCount(wallet), { message: 'Jordan was asked to sign, and refused' }).toBe(before + 1);
+    const signatures = signatureCount(wallet);
+
+    await wallet.switchAccount(accounts.alex);
+    await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+    expect(signatureCount(wallet)).toBe(signatures + 1);
+  });
+
+  test('a reload without a session asks for no signature; Sign in is there to press (#478)', async ({ page, context, wallet, signIn }) => {
+    await signIn('attendee', { path: '/profile' });
+    await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+    const signatures = signatureCount(wallet);
+
+    await context.clearCookies({ name: 'token' });
+    const lookedUp = sessionLookedUp(page);
+    await page.reload();
+    await lookedUp;
+    await expect(signInToSeeProfile(page)).toBeVisible();
+    await page.waitForTimeout(1_000); // time for a signature request that must not come
+    expect(signatureCount(wallet)).toBe(signatures);
+
+    await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+    expect(signatureCount(wallet)).toBe(signatures + 1);
+  });
+
+  test('the sign-in ends on time: the page signs out by itself, with no signature asked (#478)', async ({ page, context, wallet, signIn }) => {
+    await signIn('attendee', { path: '/profile' });
+    await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+    const signatures = signatureCount(wallet);
+
+    // The session cookie, replaced with the same one ending in 4 seconds; coming back to the tab
+    // reads it again, with its end
+    const [session] = (await context.cookies(API_URL)).filter((cookie) => cookie.name === 'token');
+    await context.addCookies([{ ...session, value: sessionToken(accounts.alex, 'USER', 4) }]);
+    await showTab(page);
+
+    await expect(signInToSeeProfile(page)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByLabel('Email')).toHaveCount(0);
+    expect(signatureCount(wallet)).toBe(signatures);
+  });
+
+  test('tabs follow each other: one signature signs in both, and signing out in one signs out the other (#478)', async ({ page, context, wallet }) => {
+    await wallet.use(accounts.alex);
+    await page.goto('/profile');
+    wallet.rejectNext('sign');
+    await connectFromNavbar(page);
+    await expect(signInToSeeProfile(page)).toBeVisible();
+    await expect.poll(() => signatureCount(wallet), { message: 'connecting asked to sign, and it was refused' }).toBe(1);
+    const signatures = signatureCount(wallet);
+
+    // A second tab asks for nothing, and shows the same
+    const second = await context.newPage();
+    const lookedUp = sessionLookedUp(second);
+    await second.goto('/profile');
+    await lookedUp;
+    await expect(signInToSeeProfile(second)).toBeVisible();
+    await second.waitForTimeout(1_000); // time for a signature request that must not come
+    expect(signatureCount(wallet)).toBe(signatures);
+
+    // One signature in the first tab signs in both
+    await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+    await expect(second.getByLabel('Email')).toHaveValue(ALEX_EMAIL);
+    expect(signatureCount(wallet)).toBe(signatures + 1);
+
+    // Signing out in the second tab signs out the first
+    await signOutFromNavbar(second);
+    await expect(page.getByLabel('Email')).toHaveCount(0);
+    expect(await hasSession(context)).toBe(false);
+  });
+
+  test('connected but not signed in, the navbar can disconnect the wallet (#478)', async ({ page, wallet }) => {
+    await wallet.use(accounts.alex);
+    await page.goto('/');
+    wallet.rejectNext('sign');
+    await connectFromNavbar(page);
+    await openMenuIfPhone(page);
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+
+    await page.getByRole('banner').getByRole('button', { name: 'Disconnect wallet' }).click();
+
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Connect wallet', exact: true })).toBeVisible();
+    expect(wallet.connected).toBe(false);
   });
 
   test('signing in while the wallet is on the wrong network works, and the app moves the wallet to a network it supports', async ({ page, context, wallet, signIn }) => {

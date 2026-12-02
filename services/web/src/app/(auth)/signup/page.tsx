@@ -3,7 +3,7 @@
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useReducedMotion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 
 import { AuthCard, AuthStage } from "@/components/auth/AuthCard";
@@ -60,7 +60,7 @@ function SignUpFlow() {
 
   const hasMounted = useHasMounted();
   const { address, isConnected } = useAccount();
-  const { user, isLoading, authError, signIn, loadProfile, logout } = useWalletAuth();
+  const { user, isLoading, authError, sessionChecked, signIn, loadProfile, logout } = useWalletAuth();
   const { openConnectModal } = useConnectModal();
   const reduced = useReducedMotion();
 
@@ -85,6 +85,17 @@ function SignUpFlow() {
     const timer = setTimeout(() => setShowSigned(false), 700);
     return () => clearTimeout(timer);
   }, [showSigned]);
+
+  // "Confirm it's you" asks the wallet to sign by itself, after a refresh too (#382). Elsewhere a page
+  // load never asks (#478): this page is where signing is the next step.
+  const askedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!address || !sessionChecked || user || isLoading || authError) return;
+    const wallet = address.toLowerCase();
+    if (askedFor.current === wallet) return;
+    askedFor.current = wallet;
+    void signIn();
+  }, [address, sessionChecked, user, isLoading, authError, signIn]);
 
   const done = Boolean(user?.profile_complete) && organizerRequest === null;
   useEffect(() => {
