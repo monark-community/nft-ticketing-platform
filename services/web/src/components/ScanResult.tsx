@@ -9,7 +9,7 @@
 import { Check, Clock, Copy, RefreshCw, ScanLine, X } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 
-import { Stamp } from "@/components/motion";
+import { DrawnCheck, Stamp } from "@/components/motion";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -348,8 +348,14 @@ function HashRow({ hash, explorerUrl, accent }: { hash: `0x${string}`; explorerU
         ) : (
           short
         )}
-        <button type="button" onClick={copy} className="rounded-xs p-1 text-muted-foreground transition-colors hover:text-foreground" aria-label="Copy transaction hash">
-          {copied ? <Check className="size-3.5 text-success" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+        <button
+          type="button"
+          onClick={copy}
+          className="rounded-xs p-1 text-muted-foreground transition-colors hover:text-foreground"
+          aria-label={copied ? "Transaction hash copied" : "Copy transaction hash"}
+        >
+          {/* After copying, a tick draws itself like everywhere else (#444) */}
+          {copied ? <DrawnCheck className="size-3.5 text-success" /> : <Copy className="size-3.5" aria-hidden="true" />}
         </button>
       </dd>
     </div>

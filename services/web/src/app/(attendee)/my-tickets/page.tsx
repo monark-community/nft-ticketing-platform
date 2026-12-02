@@ -11,7 +11,7 @@ import { Navbar } from "@/components/Navbar";
 import { EntryQrDialog } from "@/components/tickets/EntryQrDialog";
 import { TicketGroupCard } from "@/components/tickets/TicketGroupCard";
 import { TicketSection, TicketsSkeleton } from "@/components/tickets/TicketSection";
-import { ConnectWalletPrompt, HowItWorks, NoTicketsCard } from "@/components/tickets/TicketsEmptyState";
+import { ConnectWalletPrompt, HowItWorks, NoTicketsCard, UpcomingEvents } from "@/components/tickets/TicketsEmptyState";
 import { TicketViewSwitcher } from "@/components/tickets/TicketViewSwitcher";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -105,6 +105,7 @@ export default function MyTicketsPage() {
             <div className="flex flex-col gap-16 pt-8">
               <ConnectWalletPrompt onConnect={() => openConnectModal?.()} />
               <HowItWorks />
+              <UpcomingEvents />
             </div>
           ) : showPlaceholders ? (
             <TicketsSkeleton />
@@ -124,6 +125,7 @@ export default function MyTicketsPage() {
             <div className="flex flex-col gap-12 pt-4">
               <NoTicketsCard />
               <HowItWorks />
+              <UpcomingEvents />
             </div>
           ) : (
             <div className="flex flex-col gap-16">

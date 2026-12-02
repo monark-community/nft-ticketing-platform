@@ -1,14 +1,19 @@
-import { CheckLine, ScanQrCode, Ticket, Wallet, type LucideIcon } from "lucide-react";
+"use client";
+
+import { ArrowRight, CheckLine, ScanQrCode, Ticket, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
+import { EventCard } from "@/components/events/EventCard";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useEvents } from "@/hooks/useEvents";
+import { NO_EVENT_FILTERS } from "@/lib/events";
 import { ROUTES } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 // Figma "My Tickets / Empty" and "My Tickets / Not connected". Both arrive like the other empty
 // states (#365): the icon drops in, an orange outline draws around the card.
-// The "Upcoming events" row from those frames is added once the events list cards exist (#283).
 // How it works (#369): a dashed line connects the three steps and each icon is stamped on in turn.
+// Under both, the frames' "Upcoming events" row (#458).
 
 const CTA = "h-10 px-6 text-sm font-semibold tracking-normal normal-case";
 
@@ -66,6 +71,39 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+const UPCOMING_EVENTS = 3; // one row on desktop, like the Figma
+
+// The next events on sale, as the Events page shows them, with "Explore all" to that page. Nothing
+// shows while they load, if they can't load, or when none are on sale.
+export function UpcomingEvents() {
+  const { events } = useEvents(NO_EVENT_FILTERS, { pageSize: UPCOMING_EVENTS });
+  if (events.length === 0) return null;
+
+  return (
+    <section aria-labelledby="upcoming-events" className="flex flex-col gap-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="upcoming-events" className="font-serif text-xl leading-7 font-medium text-foreground">
+          Upcoming events
+        </h2>
+        <Link
+          href={ROUTES.events}
+          className="group/explore flex items-center gap-1 rounded-xs type-mono-address text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Explore all
+          <ArrowRight className="size-3.5 transition-transform group-hover/explore:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      </div>
+      <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {events.map((event) => (
+          <li key={event.id} className="flex">
+            <EventCard event={event} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -11,6 +11,7 @@ import { ethers } from 'ethers';
 import {
   accounts,
   ApiSession,
+  apiGet,
   chain,
   createPublishedEvent,
   entryQr,
@@ -74,6 +75,17 @@ async function openGalaQr(page: Page, signIn: (who: 'attendee', options: { path:
   await expect(qrDialog(page).getByText('Ready to scan')).toBeVisible();
 }
 
+// Figma's "Upcoming events" row under both empty screens (#458): the next three events on sale, as
+// the Events page lists them first, and "Explore all" to the Events page
+async function expectUpcomingEvents(page: Page) {
+  const { events } = await apiGet<{ events: Array<{ title: string }> }>('/api/events?page=1&limit=3');
+  expect(events.length).toBeGreaterThan(0);
+  const upcoming = page.getByRole('region', { name: 'Upcoming events' });
+  await expect(upcoming.getByRole('listitem')).toHaveCount(events.length);
+  for (const [i, event] of events.entries()) await expect(upcoming.getByRole('listitem').nth(i)).toContainText(event.title);
+  await expect(upcoming.getByRole('link', { name: 'Explore all' })).toHaveAttribute('href', '/');
+}
+
 // --- The page ------------------------------------------------------------------------------------
 
 test.describe('the page', () => {
@@ -81,6 +93,7 @@ test.describe('the page', () => {
     await page.goto('/my-tickets');
     await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
+    await expectUpcomingEvents(page);
 
     // A new wallet connects from here: it is sent to finish its account first, then comes back
     await wallet.use(newWallet(10));
@@ -90,7 +103,7 @@ test.describe('the page', () => {
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   });
 
-  test('no tickets: the empty state with "How it works"', async ({ page, signIn }) => {
+  test('no tickets: the empty state with "How it works" and upcoming events', async ({ page, signIn }) => {
     await signIn(accounts.jordan, { path: '/my-tickets' });
 
     await expect(page.getByRole('heading', { name: 'No tickets yet' })).toBeVisible();
@@ -100,6 +113,7 @@ test.describe('the page', () => {
     for (const step of ['1. Buy with USDC', '2. Your ticket lands in your wallet', '3. Show your QR code at the door']) {
       await expect(page.getByRole('heading', { name: step })).toBeVisible();
     }
+    await expectUpcomingEvents(page);
     await expect(page.getByRole('button', { name: 'Grid view' })).toHaveCount(0); // nothing to lay out
   });
 
