@@ -164,6 +164,12 @@ npx hardhat run scripts/deploy.ts --network sepolia
 
 It prints the MockUSDC address, the TicketNFT address (the proxy, which is the address everything uses) and the deploy block, and writes them with the ABI to `services/web/src/contracts/` (`addresses.json`, `TicketNFT.json`). With a single key there's no second wallet to make an organizer: approve organizers from the admin page afterwards.
 
+In the repo, those two files stay the local chain's: `dev:fresh` and the tests read `addresses.json`, and the hosted app takes the contract's address and chain from its settings (#206). So once you've noted what it printed, put them back:
+
+```bash
+git restore ../../services/web/src/contracts/
+```
+
 Verify both on Etherscan, with the addresses it printed:
 
 ```bash
