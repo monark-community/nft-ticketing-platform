@@ -419,6 +419,7 @@ test.describe('accessibility scan (axe)', () => {
       await row.open?.(page);
       await expect(row.shows(page)).toBeVisible();
       // Scan once nothing is loading any more: a scan while something still loads catches it half drawn
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       // ...and once nothing is fading: a button that has just turned on keeps its disabled colors for
       // 200 ms, and a scan then fails its contrast. Endless animations (spinners) are left out.
       await page.waitForFunction(() =>
