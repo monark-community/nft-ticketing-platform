@@ -77,11 +77,18 @@ works in every browser, iPhones included.
    | `API_ORIGIN` | the Render API origin, e.g. `https://<api>.onrender.com` |
    | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | a real WalletConnect project ID |
    | `NEXT_PUBLIC_IPFS_GATEWAY` | your dedicated Pinata gateway, `https://<your_gateway>.mypinata.cloud` (Pinata > Gateways), with no trailing slash |
+   | `NEXT_PUBLIC_TICKET_NFT_ADDRESS` | the deployed TicketNFT address (the proxy, printed by the deploy) |
+   | `NEXT_PUBLIC_TICKET_NFT_CHAIN_ID` | `11155111` (Sepolia) |
 
    `API_ORIGIN` is **server-only** (the rewrite reads it); do not rename it to `NEXT_PUBLIC_*`.
    `NEXT_PUBLIC_API_URL` must be the Vercel origin, **not** the Render URL: that is what keeps the
    login cookie on the web app's domain. Use the dedicated Pinata gateway, not the public
    `gateway.pinata.cloud`: our covers didn't load from the public one (#448).
+
+   Set both `NEXT_PUBLIC_TICKET_NFT_*` values or neither: half a setting, an address that isn't one,
+   or another chain stops the build with a message. Without them, the app uses `addresses.json`,
+   which is the local chain's. Like every `NEXT_PUBLIC_` value, they go into the build, so redeploy
+   after setting them.
 
 5. Deploy from `dev` first. After the release, switch the production branch to `main` in
    **Settings → Git**.
