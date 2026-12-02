@@ -11,6 +11,7 @@ import { ROUTES } from "@/lib/nav";
 import {
   formatCheckInDate,
   formatTicketDate,
+  listingLabel,
   ticketCountLabel,
   typeBadgeLabel,
   typeTone,
@@ -21,7 +22,8 @@ import {
 import { cn } from "@/lib/utils";
 
 // One card per event + ticket type + status, from the Figma "My Tickets / Grid" and "List" frames.
-// "Sell on Marketplace" opens the Marketplace's Sell popup for the group's first ticket (#295).
+// "Sell on Marketplace" opens the Marketplace's Sell popup for the group's first ticket (#295). A
+// listed ticket has its own card: it shows the price and opens the same popup to change or cancel (#393).
 // Hover: a holographic foil follows the pointer over the picture and the card tilts toward it, up to
 // 2.5° (#369, mouse and pen only). Switching the layout fades the cards out (`leaving`), then the
 // new ones rise in one after another (`dealOrder`: 300 ms each, 80 ms apart like the print).
@@ -224,17 +226,26 @@ function Action({ group, onShowQr, compact = false }: { group: TicketGroup; onSh
   );
 }
 
-// Used and past tickets can be sold too: the contract lifts the price cap for collectibles
+// Used and past tickets can be sold too: the contract lifts the price cap for collectibles. A listed
+// ticket shows its price instead, and the link opens its listing to change the price or cancel it.
 function SellLink({ group }: { group: TicketGroup }) {
   const tokenId = group.tickets[0].tokenId.toString();
+  const price = listingLabel(group);
+  const text = price ? `Listed for ${price} · Edit listing` : "Sell on Marketplace";
   return (
     <Link
       href={`${ROUTES.marketplace}?sell=${tokenId}`}
-      className="group flex items-center justify-center gap-1.5 rounded-xs py-1 font-mono text-xs leading-4 text-secondary-foreground transition-colors duration-[140ms] outline-none hover:text-primary focus-visible:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
-      // Starts with the visible text, so saying "Sell on Marketplace" reaches it (#417)
-      aria-label={`Sell on Marketplace: ticket #${tokenId}, ${group.title}`}
+      className="group flex flex-wrap items-center justify-center gap-1.5 rounded-xs py-1 text-center font-mono text-xs leading-4 text-secondary-foreground transition-colors duration-[140ms] outline-none hover:text-primary focus-visible:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+      // Starts with the visible text, so saying it reaches it (#417)
+      aria-label={`${text}: ticket #${tokenId}, ${group.title}`}
     >
-      Sell on Marketplace
+      {price ? (
+        <>
+          <span className="text-primary">Listed for {price}</span> · Edit listing
+        </>
+      ) : (
+        "Sell on Marketplace"
+      )}
       {/* Steps forward on hover */}
       <ArrowRight
         className="size-3 transition-transform duration-[140ms] ease-[var(--ease-arrive)] group-hover:translate-x-1 group-focus-visible:translate-x-1"
