@@ -1,6 +1,6 @@
-# NFTicketPass — Smart Contracts
+# NFTokenPass — Smart Contracts
 
-Solidity smart contracts for NFTicketPass, a blockchain-based NFT ticketing platform. Built with Hardhat, OpenZeppelin, and deployed on Sepolia testnet.
+Solidity smart contracts for NFTokenPass, a blockchain-based NFT ticketing platform. Built with Hardhat, OpenZeppelin, and deployed on Sepolia testnet.
 
 ## What it does
 
@@ -140,17 +140,38 @@ Each run is a new chain, but MetaMask keeps the nonces it saved for each account
 
 ## Deploy (Sepolia)
 
-Requires environment variables — create a `.env` file:
+The `sepolia` network in `hardhat.config.ts` reads three settings. Each comes from Hardhat's configuration variables, which are stored on your computer outside the repo, or from an environment variable of the same name:
 
+| Setting | What it is | Needed for |
+|---|---|---|
+| `DEPLOYER_PRIVATE_KEY` | The private key of the wallet that deploys. It becomes the contract's admin. Use a wallet made for this, with Sepolia ETH (the deploy uses about 5.3 million gas) | Deploying |
+| `ETHERSCAN_API_KEY` | An API key from your etherscan.io account (API Keys page). One key works for Sepolia | Verifying |
+| `SEPOLIA_RPC_URL` | Optional. Defaults to Pinax's keyless endpoint, `https://sepolia.rpc.pinax.network` | Both |
+
+Set them once, from `packages/contracts`. Hardhat asks for each value, so it doesn't land in your shell history. Never commit them or paste them anywhere:
+
+```bash
+npx hardhat vars set DEPLOYER_PRIVATE_KEY
+npx hardhat vars set ETHERSCAN_API_KEY
+npx hardhat vars list
 ```
-SEPOLIA_RPC_URL=<your_alchemy_or_infura_url>
-DEPLOYER_PRIVATE_KEY=<your_wallet_private_key>
-USDC_ADDRESS=<sepolia_usdc_contract_address>
-```
+
+Deploy MockUSDC, then TicketNFT behind its UUPS proxy:
 
 ```bash
 npx hardhat run scripts/deploy.ts --network sepolia
 ```
+
+It prints the MockUSDC address, the TicketNFT address (the proxy, which is the address everything uses) and the deploy block, and writes them with the ABI to `services/web/src/contracts/` (`addresses.json`, `TicketNFT.json`). With a single key there's no second wallet to make an organizer: approve organizers from the admin page afterwards.
+
+Verify both on Etherscan, with the addresses it printed:
+
+```bash
+npx hardhat verify --network sepolia <MockUSDC address>
+npx hardhat verify --network sepolia <TicketNFT address>
+```
+
+For the proxy, the OpenZeppelin upgrades plugin verifies the implementation behind it and links the two, so Etherscan shows the contract's functions on the proxy's page.
 
 ## Contract Architecture
 
@@ -172,7 +193,7 @@ The contract inherits from:
 
 ## Known Limitations
 
-- MockUSDC uses 18 decimals; real USDC uses 6. Decimal handling must be updated before mainnet.
+- MockUSDC has 6 decimals like real USDC, but anyone can mint it: it's for the local chain and Sepolia only. Mainnet needs real USDC's address instead.
 - Single admin wallet controls upgrade authority. Multisig governance is post-MVP.
 - IPFS metadata pinned on Pinata free tier — not guaranteed long-term.
 - No event cancellation or ticket burning mechanism in MVP.

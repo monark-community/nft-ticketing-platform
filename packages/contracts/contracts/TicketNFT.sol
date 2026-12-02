@@ -107,7 +107,7 @@ contract TicketNFT is
 
     // Initializer function to set up the contract
     function initialize(address defaultAdmin, address _usdcToken) public initializer {
-        __ERC721_init("NFTicketPass", "NFTP");
+        __ERC721_init("NFTokenPass", "NFTP");
         __ERC721URIStorage_init();
         __AccessControl_init();
         __ERC2981_init();
