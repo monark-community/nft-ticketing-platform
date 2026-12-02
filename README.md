@@ -182,6 +182,7 @@ All services use environment variables for configuration:
 - **Docker-specific:** See [.env.docker.example](./.env.docker.example)
 - **API service:** See [services/api/.env.example](./services/api/.env.example)
 - **Web service:** See [services/web/.env.example](./services/web/.env.example)
+- **Hosted web app (#206):** set `NEXT_PUBLIC_TICKET_NFT_ADDRESS` (the TicketNFT proxy's address) and `NEXT_PUBLIC_TICKET_NFT_CHAIN_ID` (`11155111` for Sepolia) in the host's settings. Without them the app uses `services/web/src/contracts/addresses.json`, which `dev:fresh` and the tests write for the local chain, so that file is never committed with Sepolia's values.
 
 #### Admin account
 
