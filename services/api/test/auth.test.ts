@@ -161,6 +161,22 @@ describe('wallet login', () => {
       expect(me.body.wallet_address).toBe(wallet.address.toLowerCase());
     });
 
+    it('says when the sign-in ends, and the cookie ends with it (#478)', async () => {
+      const nonce = await getNonce(wallet.address);
+      const signature = await wallet.signMessage(loginMessage(nonce));
+      const signedAt = Date.now();
+      const login = await request(app).post('/api/auth/verify').send({ wallet: wallet.address, signature });
+      const cookie = tokenCookie(login)!;
+
+      const me = await request(app).get('/api/users/me').set('Cookie', cookie.split(';')[0]);
+      const ends = Date.parse(me.body.session_expires_at);
+      // JWT_EXPIRES_IN is 1 hour in the tests, like the default
+      expect(ends - signedAt).toBeGreaterThan(3600_000 - 5_000);
+      expect(ends - signedAt).toBeLessThanOrEqual(3600_000 + 1_000);
+      const maxAge = Number(/Max-Age=(\d+)/.exec(cookie)![1]);
+      expect(Math.abs(signedAt + maxAge * 1000 - ends)).toBeLessThan(5_000);
+    });
+
     it('ignores a role sent by the client at signup or profile update', async () => {
       const nonce = await getNonce(wallet.address);
       const signature = await wallet.signMessage(loginMessage(nonce));

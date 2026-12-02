@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
 import { getOrCreateUser, verifyWalletSignature, issueJWT } from '../services/auth.service';
 import { isWalletAddress } from '../lib/validation';
 
@@ -47,11 +48,14 @@ export async function verifySignature(req: Request, res: Response): Promise<void
 
     const token = issueJWT(user.wallet_address, user.role);
 
+    // The cookie ends with the token (JWT_EXPIRES_IN, 1 hour by default), so the browser and the
+    // API agree on when the sign-in ends (#478)
+    const { exp } = jwt.decode(token) as { exp: number };
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      maxAge: 60 * 60 * 1000, // 1 hour
+      maxAge: exp * 1000 - Date.now(),
     });
 
     // profile_complete: false tells the frontend to show the email step of account creation
