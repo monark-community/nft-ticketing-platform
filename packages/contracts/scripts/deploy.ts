@@ -5,6 +5,13 @@ import * as path from "path";
 async function main() {
     const signers = await ethers.getSigners();
     const deployer = signers[0];
+    // On Sepolia the only account is DEPLOYER_PRIVATE_KEY's (hardhat.config.ts)
+    if (!deployer) {
+        throw new Error(
+            `No account to deploy with on ${network.name}. Set the deploying wallet's key with ` +
+            "`npx hardhat vars set DEPLOYER_PRIVATE_KEY` (from packages/contracts), then run this again."
+        );
+    }
 
     console.log("Deploying contracts with admin account:", deployer.address);
 
