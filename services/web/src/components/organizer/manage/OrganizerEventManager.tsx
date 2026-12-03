@@ -257,27 +257,19 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
 
       {contractEventId !== null && chain.event ? (
         <PrintIn play={sawLoading} delay={printDelay(3)}>
+          {/* Guest list & presale beside Free tickets, both as tall as the taller one, then Scanners
+              underneath in the middle, so neither column has an empty space beside it */}
           <div className="grid gap-6 xl:grid-cols-2">
-            <div className="flex flex-col gap-6">
-              <WhitelistCard
-                eventId={eventId}
-                contractEventId={contractEventId}
-                entries={operations.whitelist}
-                loading={operations.loading}
-                presaleActive={chain.event.presaleActive}
-                onChanged={reloadAll}
-                reloadOperations={operations.reload}
-                refetchChain={chain.refetch}
-              />
-              <ScannersCard
-                eventId={eventId}
-                contractEventId={contractEventId}
-                entries={operations.scanners}
-                loading={operations.loading}
-                onChanged={reloadAll}
-                reloadOperations={operations.reload}
-              />
-            </div>
+            <WhitelistCard
+              eventId={eventId}
+              contractEventId={contractEventId}
+              entries={operations.whitelist}
+              loading={operations.loading}
+              presaleActive={chain.event.presaleActive}
+              onChanged={reloadAll}
+              reloadOperations={operations.reload}
+              refetchChain={chain.refetch}
+            />
             <IssueTicketsCard
               contractEventId={contractEventId}
               ticketTypes={event.ticket_types}
@@ -287,6 +279,16 @@ export function OrganizerEventManager({ eventId }: { eventId: string }) {
               onIssued={() => setTicketsRefreshSignal((value) => value + 1)}
               refetchChain={chain.refetch}
             />
+            <div className="xl:col-span-2 xl:mx-auto xl:w-[calc(50%-12px)]">
+              <ScannersCard
+                eventId={eventId}
+                contractEventId={contractEventId}
+                entries={operations.scanners}
+                loading={operations.loading}
+                onChanged={reloadAll}
+                reloadOperations={operations.reload}
+              />
+            </div>
           </div>
         </PrintIn>
       ) : (
