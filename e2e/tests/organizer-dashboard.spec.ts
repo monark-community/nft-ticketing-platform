@@ -238,6 +238,13 @@ test.describe('My events', () => {
     await expect(main(page).getByRole('link', { name: 'View public page' })).toHaveAttribute('href', `/events/${live.apiId}`);
   });
 
+  test('Create event stays in the header when the list fails to load (#454)', async ({ page, signIn }) => {
+    await page.route('**/api/events/mine', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+    await openDashboard(page, signIn);
+    await expect(main(page).getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(main(page).getByRole('link', { name: 'Create event' })).toHaveAttribute('href', '/organizer/events/new');
+  });
+
   test('a new organizer sees the empty state', async ({ page, signIn }) => {
     const fresh = await finishedAccount(30, 'Robin');
     await promote(fresh);

@@ -52,8 +52,9 @@ export function OrganizerDashboard() {
 
   const summary = useMemo(() => summarizeOrganizerEvents(events, now), [events, now]);
   const visible = useMemo(() => filterOrganizerEvents(events, filter, now), [events, filter, now]);
-  // With no events the empty state has its own Create event button, so the header one stays hidden
-  const showCreate = !showPlaceholders && !error && events.length > 0;
+  // With no events the empty state has its own Create event button, so the header one stays hidden.
+  // When the list fails to load there are no rows, and the error has no Create button, so show it.
+  const showCreate = !showPlaceholders && (Boolean(error) || events.length > 0);
 
   return (
     <div className="flex flex-col gap-8">

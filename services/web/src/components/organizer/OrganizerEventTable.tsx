@@ -134,7 +134,7 @@ function OrganizerEventCells({ event, now }: { event: OrganizerEvent; now: numbe
       <td className="block lg:table-cell lg:px-5 lg:py-4 lg:text-right">
         <RowCell>
           <p className="type-label-sm text-muted-foreground lg:hidden">Sold</p>
-          <p className="type-body-md text-foreground">
+          <p className="type-body-md whitespace-nowrap text-foreground">
             <span className="font-semibold">{sales.sold.toLocaleString("en-US")}</span>
             <span className="text-muted-foreground"> / {sales.supply.toLocaleString("en-US")}</span>
           </p>
@@ -144,7 +144,7 @@ function OrganizerEventCells({ event, now }: { event: OrganizerEvent; now: numbe
       <td className="block lg:table-cell lg:px-5 lg:py-4 lg:text-right">
         <RowCell>
           <p className="type-label-sm text-muted-foreground lg:hidden">Revenue</p>
-          <p className="type-body-md text-foreground">{formatRevenue(sales.revenue)}</p>
+          <p className="type-body-md whitespace-nowrap text-foreground">{formatRevenue(sales.revenue)}</p>
         </RowCell>
       </td>
 
