@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useAccount, useAccountEffect, useDisconnect, useSignMessage } from "wagmi";
 import { apiClient, ApiError } from "@/lib/api";
 import {
@@ -75,8 +76,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInRef = useRef<{ wallet: string; promise: Promise<UserProfile | null> } | null>(null);
   // The wallet this tab is about (lowercase), once wagmi has connected it
   const walletRef = useRef<string | null>(null);
-  // The wallet wagmi is reconnecting after a reload (remembered, not connected by the person now)
-  const reconnectingRef = useRef<string | null>(null);
+  // The person opened the Connect window since the last connection. Only their own connect asks for a
+  // signature: wagmi can report a reload's reconnect as "connecting" too, when it starts before the
+  // remembered wallet is read back from storage, so its status can't tell the two apart
+  const connectAskedRef = useRef(false);
+  const { connectModalOpen } = useConnectModal();
   const channelRef = useRef<BroadcastChannel | null>(null);
 
   // A profile read again that hasn't changed keeps its object, so pages don't run their effects again
@@ -187,11 +191,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [endSession]);
   useAccountEffect({ onDisconnect });
 
+  useEffect(() => {
+    if (connectModalOpen) connectAskedRef.current = true;
+  }, [connectModalOpen]);
+
   // On connect, reload or account switch: use the session if it is this wallet's
   useEffect(() => {
     if (!isConnected || !address) {
       walletRef.current = null;
-      reconnectingRef.current = null;
       setUser(null);
       setAuthError(null);
       setCheckedFor(null);
@@ -200,18 +207,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // After a refresh, wagmi gives the remembered wallet's address while it is still reconnecting
     // it, before the wallet can sign: a sign-in started now fails without reaching it (#382)
-    if (isReconnecting) {
-      reconnectingRef.current = address.toLowerCase();
-      return;
-    }
+    if (isReconnecting) return;
 
     const wallet = address.toLowerCase();
     if (walletRef.current === wallet) return;
     const switched = walletRef.current !== null;
     walletRef.current = wallet;
-    // Connected by the person now, not reconnected after a reload
-    const justConnected = !switched && reconnectingRef.current !== wallet;
-    reconnectingRef.current = null;
+    // Connected by the person through the Connect window, not put back by wagmi after a reload
+    const justConnected = !switched && connectAskedRef.current;
+    connectAskedRef.current = false;
     // MetaMask switches the account in every tab at once: only the tab in front acts on it
     const inFront = document.visibilityState === "visible";
 
