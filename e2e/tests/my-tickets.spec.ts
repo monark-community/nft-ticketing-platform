@@ -11,6 +11,7 @@ import { ethers } from 'ethers';
 import {
   accounts,
   ApiSession,
+  apiGet,
   chain,
   createPublishedEvent,
   entryQr,
@@ -74,6 +75,17 @@ async function openGalaQr(page: Page, signIn: (who: 'attendee', options: { path:
   await expect(qrDialog(page).getByText('Ready to scan')).toBeVisible();
 }
 
+// Figma's "Upcoming events" row under both empty screens (#458): the next three events on sale, as
+// the Events page lists them first, and "Explore all" to the Events page
+async function expectUpcomingEvents(page: Page) {
+  const { events } = await apiGet<{ events: Array<{ title: string }> }>('/api/events?page=1&limit=3');
+  expect(events.length).toBeGreaterThan(0);
+  const upcoming = page.getByRole('region', { name: 'Upcoming events' });
+  await expect(upcoming.getByRole('listitem')).toHaveCount(events.length);
+  for (const [i, event] of events.entries()) await expect(upcoming.getByRole('listitem').nth(i)).toContainText(event.title);
+  await expect(upcoming.getByRole('link', { name: 'Explore all' })).toHaveAttribute('href', '/');
+}
+
 // --- The page ------------------------------------------------------------------------------------
 
 test.describe('the page', () => {
@@ -81,6 +93,7 @@ test.describe('the page', () => {
     await page.goto('/my-tickets');
     await expect(page.getByRole('heading', { name: 'Connect your wallet' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
+    await expectUpcomingEvents(page);
 
     // A new wallet connects from here: it is sent to finish its account first, then comes back
     await wallet.use(newWallet(10));
@@ -90,7 +103,7 @@ test.describe('the page', () => {
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   });
 
-  test('no tickets: the empty state with "How it works"', async ({ page, signIn }) => {
+  test('no tickets: the empty state with "How it works" and upcoming events', async ({ page, signIn }) => {
     await signIn(accounts.jordan, { path: '/my-tickets' });
 
     await expect(page.getByRole('heading', { name: 'No tickets yet' })).toBeVisible();
@@ -100,6 +113,7 @@ test.describe('the page', () => {
     for (const step of ['1. Buy with USDC', '2. Your ticket lands in your wallet', '3. Show your QR code at the door']) {
       await expect(page.getByRole('heading', { name: step })).toBeVisible();
     }
+    await expectUpcomingEvents(page);
     await expect(page.getByRole('button', { name: 'Grid view' })).toHaveCount(0); // nothing to lay out
   });
 
@@ -183,15 +197,29 @@ test.describe('the page', () => {
     await expect(ticketCards(page, event.title).filter({ hasText: 'Expired' })).toContainText('This event has ended');
   });
 
-  // TODO(#393): My Tickets doesn't show yet that a ticket is listed on the Marketplace
-  test.fixme('a listed ticket shows that it is listed', async ({ page, signIn }) => {
+  test('a listed ticket gets its own card with its price and opens its listing; the others can still be sold', async ({ page, signIn }) => {
     const buyer = await createBuyer(14);
     const event = await createPublishedEvent({ title: unique('Listed Night') });
-    const { tokenIds: [tokenId] } = await chain.buyTickets(buyer, { eventId: event.contractId });
-    await waitForSync((await chain.listTicket(buyer, tokenId, 25)).block);
+    const { tokenIds: [listed, kept] } = await chain.buyTickets(buyer, { eventId: event.contractId, quantity: 2 });
+    await waitForSync((await chain.listTicket(buyer, listed, 25)).block);
 
     await signIn(buyer, { path: '/my-tickets' });
-    await expect(ticketCards(page, event.title)).toContainText('Listed');
+    await expect(ticketCards(page, event.title)).toHaveCount(2);
+    // The listed ticket: its own card, with its price
+    const listedCard = ticketCards(page, event.title).filter({ hasText: 'Listed for' });
+    await expect(listedCard).toContainText(`Ticket #${listed}`);
+    const editListing = listedCard.getByRole('link', { name: /^Listed for 25\.00 USDC · Edit listing/ });
+    await expect(editListing).toHaveAttribute('href', `/marketplace?sell=${listed}`);
+    // The other one can still be sold: "Sell on Marketplace" opens it, not the listed one
+    const keptCard = ticketCards(page, event.title).filter({ hasNotText: 'Listed for' });
+    await expect(keptCard).toContainText(`Ticket #${kept}`);
+    await expect(keptCard.getByRole('link', { name: /^Sell on Marketplace/ })).toHaveAttribute('href', `/marketplace?sell=${kept}`);
+
+    // The link opens the Sell popup on the listing, to change the price or cancel it
+    await editListing.click();
+    const sell = page.getByRole('dialog', { name: 'Sell a ticket' });
+    await expect(sell.getByRole('button', { name: 'Update price' })).toBeVisible({ timeout: 20_000 });
+    await expect(sell.getByRole('button', { name: 'Cancel listing' })).toBeVisible();
   });
 
   test('a ticket just bought appears once the API catches up, without a manual refresh', async ({ page, signIn }) => {

@@ -2,7 +2,9 @@
 // Kept free of React so it can be unit tested.
 
 import { ticketTypeForTypeId, type ApiEvent } from "@/lib/event-details";
+import { formatUsdc, toUnits } from "@/lib/marketplace";
 import { QR_MAX_AGE_SECONDS, type TicketQRData } from "@/lib/ticket-qr";
+import { USDC_DECIMALS } from "@/lib/token-amount";
 
 // One ticket the connected wallet owns (useOwnedTickets)
 export interface OwnedTicket {
@@ -11,6 +13,7 @@ export interface OwnedTicket {
   typeId: number | null; // the on-chain ticket type ID; null if unknown
   isUsed: boolean;
   checkedInAt: number | null; // unix seconds of the check-in, when known
+  listingPrice: string | null; // USDC, while it's listed on the Marketplace (#393)
 }
 
 // One ticket from GET /api/tickets/owner/:address (#219). The API saves the contract's events as
@@ -19,6 +22,7 @@ export interface ApiOwnedTicket {
   token_id: string;
   status: "VALID" | "USED";
   used_at: string | null;
+  listing_price: string | null; // USDC, while it's listed
   event: { contract_event_id: string | null };
   ticket_type: { contract_type_id: number | null };
 }
@@ -43,6 +47,7 @@ export function ownedTicketsFromApi(tickets: ApiOwnedTicket[]): OwnedTicket[] {
       typeId: t.ticket_type.contract_type_id,
       isUsed: t.status === "USED",
       checkedInAt: Number.isNaN(usedAt) ? null : Math.floor(usedAt / 1000),
+      listingPrice: t.listing_price ?? null,
     });
   }
   return owned;
@@ -51,7 +56,8 @@ export function ownedTicketsFromApi(tickets: ApiOwnedTicket[]): OwnedTicket[] {
 // valid = can still be used at the door, used = checked in, expired = the event is over and it wasn't used
 export type TicketStatus = "valid" | "used" | "expired";
 
-// Tickets for the same event, type and status share one card ("2 × General Admission")
+// Tickets for the same event, type and status share one card ("2 × General Admission"). A listed
+// ticket gets a card of its own, with its price (#393).
 export interface TicketGroup {
   key: string;
   eventId: bigint;
@@ -61,6 +67,7 @@ export interface TicketGroup {
   status: TicketStatus;
   tickets: OwnedTicket[]; // sorted by token ID
   checkedInAt: number | null; // latest check-in in the group
+  listingPrice: string | null; // USDC: the card is one listed ticket
 }
 
 export interface GroupedTickets {
@@ -110,7 +117,9 @@ export function groupTickets(tickets: OwnedTicket[], events: Map<string, ApiEven
   for (const ticket of [...tickets].sort((a, b) => compareBigInt(a.tokenId, b.tokenId))) {
     const event = events?.get(ticket.eventId.toString()) ?? null;
     const status = ticketStatus(ticket, event, nowMs);
-    const key = `${ticket.eventId}-${ticket.typeId ?? "x"}-${status}`;
+    // A listed ticket has a card of its own, after the group it would belong to
+    const listed = ticket.listingPrice === null ? "" : `-listed-${ticket.tokenId}`;
+    const key = `${ticket.eventId}-${ticket.typeId ?? "x"}-${status}${listed}`;
 
     let group = groups.get(key);
     if (!group) {
@@ -123,6 +132,7 @@ export function groupTickets(tickets: OwnedTicket[], events: Map<string, ApiEven
         status,
         tickets: [],
         checkedInAt: null,
+        listingPrice: ticket.listingPrice,
       };
       groups.set(key, group);
     }
@@ -147,7 +157,7 @@ function byDate(direction: "asc" | "desc") {
       if (tb === null) return -1;
       return direction === "asc" ? ta - tb : tb - ta;
     }
-    return compareBigInt(a.eventId, b.eventId) || a.key.localeCompare(b.key);
+    return compareBigInt(a.eventId, b.eventId) || a.key.localeCompare(b.key, undefined, { numeric: true });
   };
 }
 
@@ -163,6 +173,11 @@ export function typeBadgeLabel(group: TicketGroup): string | null {
 // Right of the tags, as in Figma: "Ticket #12" for one ticket, "2 tickets" for several
 export function ticketCountLabel(group: TicketGroup): string {
   return group.tickets.length > 1 ? `${group.tickets.length} tickets` : `Ticket #${group.tickets[0].tokenId}`;
+}
+
+// A listed ticket's price: "25.00 USDC"
+export function listingLabel(group: TicketGroup): string | null {
+  return group.listingPrice === null ? null : formatUsdc(toUnits(group.listingPrice, USDC_DECIMALS), USDC_DECIMALS);
 }
 
 // Each ticket type of an event gets its own tag color, so two cards for the same event are easy to

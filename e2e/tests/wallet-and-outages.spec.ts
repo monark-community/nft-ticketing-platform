@@ -249,7 +249,8 @@ const WALLET_DATA: WalletDataRow[] = [
     first: accounts.alex,
     second: accounts.jordan, // no tickets
     firstData: (page) => main(page).getByRole('article').filter({ hasText: GALA.title }).first(), // Alex has two: General Admission and Early Bird
-    marker: GALA.title,
+    // Only on ticket cards: the Gala's name can also be among the upcoming events (#458)
+    marker: 'Show entry QR',
     secondData: (page) => heading(page, 'No tickets yet'),
     signedOut: (page) => heading(page, 'Connect your wallet'),
   },

@@ -114,8 +114,9 @@ The easiest way to run the NFTokenPass platform is using Docker and Docker Compo
    Then create `services/web/.env.local` containing:
 ```
    NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=<your_project_id>
+   NEXT_PUBLIC_IPFS_GATEWAY=https://<your_gateway>.mypinata.cloud
 ```
-   Without it, the web app returns a 500 error.
+   Without the WalletConnect project ID, the web app returns a 500 error. The gateway is our Pinata dedicated gateway (Pinata > Gateways, no slash at the end); without it, event covers load from the public gateway, which may not serve them.
 
 3. **Build and start the services:**
 ```bash
@@ -181,6 +182,7 @@ All services use environment variables for configuration:
 - **Docker-specific:** See [.env.docker.example](./.env.docker.example)
 - **API service:** See [services/api/.env.example](./services/api/.env.example)
 - **Web service:** See [services/web/.env.example](./services/web/.env.example)
+- **Hosted web app (#206):** set `NEXT_PUBLIC_TICKET_NFT_ADDRESS` (the TicketNFT proxy's address) and `NEXT_PUBLIC_TICKET_NFT_CHAIN_ID` (`11155111` for Sepolia) in the host's settings. Without them the app uses `services/web/src/contracts/addresses.json`, which `dev:fresh` and the tests write for the local chain, so that file is never committed with Sepolia's values.
 
 #### Admin account
 
@@ -268,7 +270,10 @@ npm run dev                   # needs services/web/.env.local (see above)
 
 ## Deployment
 
-Coming soon
+The client demo runs the web app on Vercel and the API + PostgreSQL on Render. The web app proxies
+`/api/*` to the API so sign-in stays same-origin and works in every browser. See
+[DEPLOYMENT.md](./DEPLOYMENT.md) for the host settings, environment variables, verification
+checklist and the remaining manual steps.
 
 ## Architecture & Risks
 ### Expected Architecture

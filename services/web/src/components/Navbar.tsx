@@ -14,14 +14,16 @@ import { Button } from "@/components/ui/button";
 import { ConnectWalletButton } from "@/components/WalletConnectButton";
 import { useHasMounted } from "@/hooks/useHasMounted";
 import { useProfileCompletionRedirect } from "@/hooks/useProfileCompletionRedirect";
+import { useScannableEvents } from "@/hooks/useScannableEvents";
 import { useWalletAuth, type UserProfile } from "@/hooks/useWalletAuth";
 import { shortAddress } from "@/lib/format";
 import { avatarInitial, getNavRole, isActiveLink, navLinksFor, ROUTES, type NavRole } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 // Top navigation from the Figma Navbar variants (#290).
-// Links depend on the role: Organizer only for organizers, Admin only for admins.
-// On mobile: logo, wallet pill and a menu button that opens a sheet over the page (#282, #362).
+// Links depend on the role: Organizer only for organizers, Admin only for admins, and Scan Tickets
+// for wallets that can check tickets in (#450).
+// Below 768 px: logo, wallet pill and a menu button that opens a sheet over the page (#282, #362).
 export function Navbar() {
   const { address, isConnected } = useAccount();
   const { user, signIn, logout, isLoading } = useWalletAuth();
@@ -29,6 +31,8 @@ export function Navbar() {
   const pathname = usePathname() ?? "";
   // A first sign-in from any page goes to the create account step (#288)
   useProfileCompletionRedirect();
+  // The scanner's own check (#287), shared with /scan through the query cache
+  const scannable = useScannableEvents(hasMounted && isConnected ? address : undefined);
 
   return (
     <>
@@ -39,6 +43,7 @@ export function Navbar() {
       address={address}
       user={user}
       pathname={pathname}
+      canScan={scannable.events.length > 0}
       signingIn={isLoading}
       onSignIn={() => signIn()}
       onLogout={() => logout()}
@@ -55,18 +60,19 @@ interface NavbarViewProps {
   address?: string;
   user: UserProfile | null;
   pathname: string;
+  canScan?: boolean; // the wallet can check tickets in for at least one event
   signingIn?: boolean;
   onSignIn: () => void;
   onLogout: () => void;
 }
 
 // Presentational navbar: renders one Figma variant from the role, with no wallet hooks.
-export function NavbarView({ role, ready, address, user, pathname, signingIn = false, onSignIn, onLogout }: NavbarViewProps) {
+export function NavbarView({ role, ready, address, user, pathname, canScan = false, signingIn = false, onSignIn, onLogout }: NavbarViewProps) {
   // The phone menu stays in the page while it slides away ("closing"), then it is removed
   const [menu, setMenu] = useState<"closed" | "open" | "closing">("closed");
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuOpen = menu === "open";
-  const links = navLinksFor(role, pathname);
+  const links = navLinksFor(role, pathname, canScan);
   const signedIn = role !== "signed-out" && role !== "connected";
 
   // Closing from the page (dimmed area, Escape) puts focus back on the menu button
@@ -114,9 +120,9 @@ export function NavbarView({ role, ready, address, user, pathname, signingIn = f
       }}
     >
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 md:h-[72px] md:px-10">
-        <Logo className="md:w-[280px]" />
+        <Logo className="xl:w-[280px]" />
 
-        <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-6 md:flex xl:gap-8">
           {links.map((link) => {
             const active = isActiveLink(pathname, link.href);
             return (
@@ -151,26 +157,27 @@ export function NavbarView({ role, ready, address, user, pathname, signingIn = f
           ) : (
             <>
               {walletPill}
-              {role === "connected" ? (
-                <Button size="sm" onClick={onSignIn} loading={signingIn} className="hidden md:inline-flex">
-                  Sign in
-                </Button>
-              ) : (
-                <span className="hidden items-center gap-2 md:flex">
-                  {profileChip}
-                  {/* The arrow nudges towards the door on hover */}
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={onLogout}
-                    aria-label="Disconnect wallet"
-                    title="Disconnect wallet"
-                    className="[&_svg]:transition-transform [&_svg]:duration-fast hover:[&_svg]:translate-x-0.5"
-                  >
-                    <LogOut />
+              {/* Connected but not signed in can disconnect too (#478) */}
+              <span className="hidden items-center gap-2 md:flex">
+                {role === "connected" ? (
+                  <Button size="sm" onClick={onSignIn} loading={signingIn}>
+                    Sign in
                   </Button>
-                </span>
-              )}
+                ) : (
+                  profileChip
+                )}
+                {/* The arrow nudges towards the door on hover */}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={onLogout}
+                  aria-label="Disconnect wallet"
+                  title="Disconnect wallet"
+                  className="[&_svg]:transition-transform [&_svg]:duration-fast hover:[&_svg]:translate-x-0.5"
+                >
+                  <LogOut />
+                </Button>
+              </span>
             </>
           )}
           <Button
@@ -232,7 +239,7 @@ export function NavbarView({ role, ready, address, user, pathname, signingIn = f
                 Sign in
               </Button>
             )}
-            {signedIn && (
+            {(signedIn || role === "connected") && (
               <Button variant="ghost" onClick={onLogout} className="w-full">
                 <LogOut /> Disconnect wallet
               </Button>

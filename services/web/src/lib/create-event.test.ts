@@ -14,7 +14,6 @@ import {
   parseStep,
   parseStoredSaleRules,
   planTicketTypeSync,
-  PRESALE_AVAILABLE,
   resaleExample,
   resalePreview,
   startsInPresale,
@@ -366,10 +365,8 @@ describe("parseStep", () => {
 });
 
 describe("startsInPresale", () => {
-  // No guest list page yet (#191): an event in presale would have no buyers
-  it("keeps presale off until the guest list page exists, even if a saved form says otherwise", () => {
-    expect(PRESALE_AVAILABLE).toBe(false);
-    expect(startsInPresale({ ...defaultSaleRules(details), presale: true })).toBe(false);
-    expect(startsInPresale({ ...defaultSaleRules(details), presale: false })).toBe(false);
+  it("follows the presale switch, which is off by default", () => {
+    expect(startsInPresale(defaultSaleRules(details))).toBe(false);
+    expect(startsInPresale({ ...defaultSaleRules(details), presale: true })).toBe(true);
   });
 });

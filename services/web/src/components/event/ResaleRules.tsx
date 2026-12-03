@@ -15,6 +15,7 @@ interface ResaleRulesProps {
 
 // "Resale rules" at the bottom of the order summary (#148, Figma: Resale rules open).
 // The numbers come from the contract, so they are the rules the platform's resale will enforce.
+// It unfolds over 300 ms like "About this event" on the same page (#444).
 export function ResaleRules({ resaleCapBps, royaltyBps, contractUrl }: ResaleRulesProps) {
   const [open, setOpen] = useState(false);
   const capped = resaleCapBps > 0;
@@ -38,27 +39,33 @@ export function ResaleRules({ resaleCapBps, royaltyBps, contractUrl }: ResaleRul
         </span>
       </Collapsible.Trigger>
 
-      <Collapsible.Panel className="mt-3 flex flex-col gap-3 rounded-md border border-border bg-popover p-3">
-        <div className="grid grid-cols-2 gap-3">
-          <Stat value={capped ? cap : "None"} label="Max resale price" />
-          <Stat value={royalty} label="Organizer royalty" />
+      {/* Base UI measures the panel into --collapsible-panel-height and marks the first and last
+          frames, so the height can go from 0 and back to 0 */}
+      <Collapsible.Panel className="h-[var(--collapsible-panel-height)] overflow-hidden transition-[height] duration-300 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
+        <div className="pt-3">
+          <div className="flex flex-col gap-3 rounded-md border border-border bg-popover p-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Stat value={capped ? cap : "None"} label="Max resale price" />
+              <Stat value={royalty} label="Organizer royalty" />
+            </div>
+            <p className="type-body-sm text-secondary-foreground">
+              {capped
+                ? `Before the event, resale on NFTokenPass is capped at ${cap} face value.`
+                : "Resale on NFTokenPass has no price cap for this event."}{" "}
+              The organizer gets {royalty} of every resale. Once a ticket is used or the event is over, it becomes a collectible with no cap.
+            </p>
+            {contractUrl && (
+              <a
+                href={contractUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 self-end text-xs font-medium text-primary hover:underline"
+              >
+                View contract <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
         </div>
-        <p className="type-body-sm text-secondary-foreground">
-          {capped
-            ? `Before the event, resale on NFTokenPass is capped at ${cap} face value.`
-            : "Resale on NFTokenPass has no price cap for this event."}{" "}
-          The organizer gets {royalty} of every resale. Once a ticket is used or the event is over, it becomes a collectible with no cap.
-        </p>
-        {contractUrl && (
-          <a
-            href={contractUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1 self-end text-xs font-medium text-primary hover:underline"
-          >
-            View contract <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </a>
-        )}
       </Collapsible.Panel>
     </Collapsible.Root>
   );
