@@ -314,6 +314,7 @@ test.describe('sales', () => {
     expect((await chainEvent(event)).active).toBe(true);
     await buyer.page.reload();
     await expect(buyerMain.getByText('Ticket sales are closed')).toHaveCount(0);
+    await buyerMain.getByRole('button', { name: 'Add General Admission', exact: true }).click();
     await expect(buyTickets).toBeEnabled();
     await chain.buyTickets(accounts.jordan, { eventId: event.contractId });
     await buyer.page.reload();
