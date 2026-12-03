@@ -5,7 +5,7 @@
 import { formatEth, formatTokenAmount } from "@/lib/token-amount";
 import type { AlertTone } from "@/components/ui/alert";
 
-// buyTickets() accepts at most 100 tickets per call
+// buyTickets() and batchBuyTickets() accept at most 100 tickets per purchase
 export const MAX_TICKETS_PER_PURCHASE = 100;
 
 // Gas measured on the local Hardhat node (#284): approve ~46k, buyTickets ~150k plus ~155k per
@@ -25,9 +25,8 @@ export interface PurchaseCheckInput {
   saleActive: boolean;
   endTime: number; // unix seconds; sales stop once it has passed
   now: number; // unix seconds
-  tierName: string;
-  remaining: number; // tickets left of the selected type
-  quantity: number;
+  lines: OrderLine[]; // the ticket types in the order (#485), empty until the person adds one
+  anyLeft: boolean; // at least one ticket type still has tickets
   isConnected: boolean;
   onContractChain: boolean; // the wallet is on the network the contract is deployed to
   // Every buyer needs an account with an email (Monark: "email is required for all users, not
@@ -38,19 +37,31 @@ export interface PurchaseCheckInput {
   whitelisted: boolean;
   perWalletLimit: number; // 0 = no limit
   held: number; // tickets this wallet already holds for the event
-  total: bigint; // price x quantity, in USDC's smallest unit
+  total: bigint; // the whole order, in USDC's smallest unit
   usdcBalance: bigint;
   ethBalance: bigint;
   ethNeeded: bigint; // estimated network fee, in wei
+}
+
+// One ticket type in the order and how many of it
+export interface OrderLine {
+  tierName: string;
+  remaining: number; // tickets left of this type
+  quantity: number;
+}
+
+export function orderQuantity(lines: { quantity: number }[]): number {
+  return lines.reduce((sum, line) => sum + line.quantity, 0);
 }
 
 export type PurchaseBlock =
   | { reason: "notOnSale" }
   | { reason: "saleNotActive" }
   | { reason: "saleEnded" }
-  | { reason: "soldOut"; tierName: string }
+  | { reason: "soldOut"; tierName: string; all?: boolean } // all: every type is sold out
   | { reason: "notEnoughLeft"; tierName: string; remaining: number }
   | { reason: "notConnected" }
+  | { reason: "emptyOrder" }
   | { reason: "wrongNetwork" }
   | { reason: "notSignedIn" }
   | { reason: "profileIncomplete" }
@@ -61,14 +72,18 @@ export type PurchaseBlock =
 
 // Returns the first reason the purchase can't go ahead, or null when it can.
 // Event-wide reasons come first, so someone without a wallet still sees "sold out" or "ended".
-// The order matches the contract's own require() checks in buyTickets().
+// The order matches the contract's own require() checks in buyTickets(). An empty order comes after
+// the wallet and account steps, so those can be done before choosing tickets.
 export function getPurchaseBlock(input: PurchaseCheckInput): PurchaseBlock | null {
   if (!input.configured) return { reason: "notOnSale" };
   if (!input.saleActive) return { reason: "saleNotActive" };
   if (input.now >= input.endTime) return { reason: "saleEnded" };
-  if (input.remaining <= 0) return { reason: "soldOut", tierName: input.tierName };
-  if (input.quantity > input.remaining) {
-    return { reason: "notEnoughLeft", tierName: input.tierName, remaining: input.remaining };
+  if (input.lines.length === 0 && !input.anyLeft) return { reason: "soldOut", tierName: "Every ticket type", all: true };
+  for (const line of input.lines) {
+    if (line.remaining <= 0) return { reason: "soldOut", tierName: line.tierName };
+    if (line.quantity > line.remaining) {
+      return { reason: "notEnoughLeft", tierName: line.tierName, remaining: line.remaining };
+    }
   }
 
   if (!input.isConnected) return { reason: "notConnected" };
@@ -76,9 +91,11 @@ export function getPurchaseBlock(input: PurchaseCheckInput): PurchaseBlock | nul
   if (!input.signedIn) return { reason: "notSignedIn" };
   if (!input.profileComplete) return { reason: "profileIncomplete" };
   if (input.presaleActive && !input.whitelisted) return { reason: "notOnGuestList" };
-  if (input.perWalletLimit > 0 && input.held + input.quantity > input.perWalletLimit) {
+  // A wallet already at the limit is told so before it adds anything
+  if (input.perWalletLimit > 0 && input.held + Math.max(orderQuantity(input.lines), 1) > input.perWalletLimit) {
     return { reason: "walletLimit", limit: input.perWalletLimit, held: input.held };
   }
+  if (input.lines.length === 0) return { reason: "emptyOrder" };
   if (input.usdcBalance < input.total) {
     return { reason: "notEnoughUsdc", total: input.total, balance: input.usdcBalance };
   }
@@ -88,11 +105,11 @@ export function getPurchaseBlock(input: PurchaseCheckInput): PurchaseBlock | nul
   return null;
 }
 
-// Highest quantity the stepper allows: what's left, what the wallet limit still allows, and the
-// contract's per-purchase cap. Never below 1, so the stepper always has a valid value.
-export function getMaxQuantity({ remaining, perWalletLimit, held }: { remaining: number; perWalletLimit: number; held: number }): number {
-  const limitLeft = perWalletLimit > 0 ? perWalletLimit - held : MAX_TICKETS_PER_PURCHASE;
-  return Math.max(1, Math.min(remaining, limitLeft, MAX_TICKETS_PER_PURCHASE));
+// Highest quantity of one type the order can have: what's left of it, what the wallet limit still
+// allows, and the per-purchase cap, after the order's other types (inOrder). 0 when there's no room.
+export function getMaxQuantity({ remaining, perWalletLimit, held, inOrder = 0 }: { remaining: number; perWalletLimit: number; held: number; inOrder?: number }): number {
+  const limitLeft = perWalletLimit > 0 ? perWalletLimit - held - inOrder : MAX_TICKETS_PER_PURCHASE;
+  return Math.max(0, Math.min(remaining, limitLeft, MAX_TICKETS_PER_PURCHASE - inOrder));
 }
 
 export interface BlockMessage {
@@ -127,8 +144,16 @@ export function getBlockMessage(block: PurchaseBlock, options: { usdcDecimals: n
     case "soldOut":
       return {
         tone: "warning",
-        title: `${block.tierName} is sold out`,
-        message: "Choose another ticket type, or check the Marketplace for resale tickets.",
+        title: block.all ? "Sold out" : `${block.tierName} is sold out`,
+        message: block.all
+          ? "Every ticket type is sold out. Check the Marketplace for resale tickets."
+          : "Take it out of your order, or check the Marketplace for resale tickets.",
+      };
+    case "emptyOrder":
+      return {
+        tone: "info",
+        title: "Add tickets to your order",
+        message: "Click Add on a ticket type to start your order.",
       };
     case "notEnoughLeft":
       return {
@@ -173,7 +198,7 @@ export function getBlockMessage(block: PurchaseBlock, options: { usdcDecimals: n
         title: "Wallet limit reached",
         message:
           `You can hold up to ${block.limit} tickets for this event, and you already have ${block.held}.` +
-          (left > 0 ? ` Lower the quantity to ${left} or fewer.` : ""),
+          (left > 0 ? ` Lower your order to ${left} ${left === 1 ? "ticket" : "tickets"} or fewer.` : ""),
       };
     }
     case "notEnoughUsdc":

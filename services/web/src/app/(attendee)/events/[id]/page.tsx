@@ -29,7 +29,7 @@ import { TICKET_NFT_ADDRESS, TICKET_NFT_CHAIN_ID } from "@/lib/contracts/ticket-
 import { buildTiers, formatEventDate } from "@/lib/event-details";
 import { rememberedEventPicture } from "@/lib/event-picture";
 import { ROUTES } from "@/lib/nav";
-import { estimatePurchaseGas, getBlockMessage, getMaxQuantity, getPurchaseBlock } from "@/lib/purchase-checks";
+import { estimatePurchaseGas, getBlockMessage, getMaxQuantity, getPurchaseBlock, MAX_TICKETS_PER_PURCHASE, orderQuantity } from "@/lib/purchase-checks";
 import { formatTokenAmount } from "@/lib/token-amount";
 import { cn } from "@/lib/utils";
 
@@ -70,22 +70,33 @@ export default function EventPage() {
 
   const tiers = useMemo(() => (event ? buildTiers(event.ticket_types, chain.tiers, decimals) : []), [event, chain.tiers, decimals]);
 
-  // The selected type defaults to the first one with tickets left
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [quantity, setQuantity] = useState(1);
-  const selected = tiers.find((t) => t.key === selectedKey) ?? tiers.find((t) => t.remaining > 0) ?? tiers[0] ?? null;
-
+  // The order: how many of each ticket type, by tier key. Empty until the person adds one (#485).
+  const [basket, setBasket] = useState<Record<string, number>>({});
   // Unknown (null) until the chain answers, so it's never shown as "No limit" meanwhile (#414)
   const perWalletLimit = chain.event?.perWalletLimit ?? null;
   const held = chain.wallet?.held ?? null;
-  const maxQuantity = getMaxQuantity({ remaining: selected?.remaining ?? 0, perWalletLimit: perWalletLimit ?? 0, held: held ?? 0 });
-  const qty = Math.min(quantity, maxQuantity);
+
+  // What the order can have: each type drops to what's left of it, and the types after the first
+  // drop to what the wallet limit and the 100 per purchase still allow, e.g. when the limit is
+  // lowered or the wallet gets tickets elsewhere. A type that sold out stays in the order, so the
+  // page can say so, until the person removes it.
+  let room = Math.min(perWalletLimit ? perWalletLimit - (held ?? 0) : MAX_TICKETS_PER_PURCHASE, MAX_TICKETS_PER_PURCHASE);
+  const lines = tiers.flatMap((tier) => {
+    const wanted = basket[tier.key] ?? 0;
+    if (wanted === 0) return [];
+    if (tier.remaining <= 0) return [{ tier, quantity: wanted }];
+    const quantity = Math.max(0, Math.min(wanted, tier.remaining, room));
+    room -= quantity;
+    return quantity > 0 ? [{ tier, quantity }] : [];
+  });
+  const qty = orderQuantity(lines);
+  // The most of one type the order can have, after the order's other types
+  const maxQuantityOf = (tier: (typeof tiers)[number]) =>
+    getMaxQuantity({ remaining: tier.remaining, perWalletLimit: perWalletLimit ?? 0, held: held ?? 0, inOrder: qty - (lines.find((line) => line.tier.key === tier.key)?.quantity ?? 0) });
 
   const purchase = usePurchaseTickets({
     contractEventId,
-    typeId: selected?.typeId ?? 0,
-    quantity: qty,
-    unitPrice: selected?.price ?? BigInt(0),
+    lines: lines.map(({ tier, quantity }) => ({ typeId: tier.typeId, quantity, unitPrice: tier.price })),
     usdcAddress: chain.usdcAddress,
     allowance: chain.wallet?.allowance ?? BigInt(0),
     onSettled: chain.refetch,
@@ -113,15 +124,14 @@ export default function EventPage() {
     (!isConnected || contractEventId === null || (!chain.walletLoading && !chain.walletError));
 
   const block =
-    ready && selected
+    ready && tiers.length > 0
       ? getPurchaseBlock({
           configured: contractEventId !== null && Boolean(chain.event?.configured),
           saleActive: chain.event?.saleActive ?? false,
           endTime: chain.event?.endTime ?? 0,
           now,
-          tierName: selected.name,
-          remaining: selected.remaining,
-          quantity: qty,
+          lines: lines.map(({ tier, quantity }) => ({ tierName: tier.name, remaining: tier.remaining, quantity })),
+          anyLeft: tiers.some((t) => t.remaining > 0),
           isConnected,
           onContractChain: chainId === TICKET_NFT_CHAIN_ID,
           signedIn: Boolean(user),
@@ -138,7 +148,7 @@ export default function EventPage() {
       : null;
   const blockMessage = block ? getBlockMessage(block, { usdcDecimals: decimals, chainName: contractChain?.name ?? "the right network" }) : null;
 
-  const soldOut = !selected || selected.remaining <= 0;
+  const orderLabel = lines.map(({ tier, quantity }) => `${quantity} × ${tier.name}`).join(" + ");
   const totalLabel = `${formatTokenAmount(purchase.total, decimals)} USDC`;
 
   const availability =
@@ -149,7 +159,7 @@ export default function EventPage() {
           supply: tiers.reduce((sum, t) => sum + t.supply, 0),
         };
 
-  // A new selection starts a new order, so clear a finished or failed one
+  // Changing the order starts a new one, so clear a finished or failed one
   function startNewOrder() {
     if (purchase.state.phase !== "idle") purchase.reset();
   }
@@ -233,17 +243,13 @@ export default function EventPage() {
                         key={tier.key}
                         tier={tier}
                         usdcDecimals={decimals}
-                        selected={tier.key === selected?.key}
-                        chosen={tier.key === selectedKey}
-                        onSelect={() => {
-                          setSelectedKey(tier.key);
-                          setQuantity(1);
-                          startNewOrder();
-                        }}
-                        quantity={qty}
-                        maxQuantity={maxQuantity}
+                        quantity={lines.find((line) => line.tier.key === tier.key)?.quantity ?? 0}
+                        maxQuantity={maxQuantityOf(tier)}
                         onQuantityChange={(value) => {
-                          setQuantity(value);
+                          setBasket((current) => {
+                            const { [tier.key]: _removed, ...rest } = current; // eslint-disable-line @typescript-eslint/no-unused-vars
+                            return value > 0 ? { ...rest, [tier.key]: value } : rest;
+                          });
                           startNewOrder();
                         }}
                         disabled={purchase.isBusy}
@@ -254,8 +260,7 @@ export default function EventPage() {
 
                 <aside className="self-start lg:sticky lg:top-24 lg:col-span-5">
                   <OrderSummary
-                    tier={selected}
-                    quantity={qty}
+                    lines={lines}
                     total={purchase.total}
                     usdcDecimals={decimals}
                     presaleActive={chain.event?.presaleActive ?? false}
@@ -266,7 +271,7 @@ export default function EventPage() {
                     walletAddress={wallet}
                   >
                     <PurchasePanel
-                      ticket={selected ? { title: event.title, tierName: selected.name, date: formatEventDate(event.start_date) } : null}
+                      ticket={lines.length > 0 ? { title: event.title, tierName: lines.map(({ tier }) => tier.name).join(" + "), date: formatEventDate(event.start_date) } : null}
                       steps={purchase.steps}
                       state={purchase.state}
                       explorerUrl={purchase.explorerUrl}
@@ -304,10 +309,10 @@ export default function EventPage() {
 
       <Footer />
 
-      {event && selected && (
+      {event && tiers.length > 0 && (
         <MobileBuyBar
-          tierName={selected.name}
-          totalLabel={soldOut ? "—" : totalLabel}
+          tierName={lines.length > 0 ? orderLabel : "No tickets added yet"}
+          totalLabel={lines.length > 0 ? totalLabel : "—"}
           onReview={() => document.getElementById("order-summary")?.scrollIntoView({ behavior: "smooth", block: "start" })}
         />
       )}

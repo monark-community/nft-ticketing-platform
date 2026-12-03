@@ -59,8 +59,10 @@ const summary = (page: Page) => main(page).getByRole('region', { name: 'Order Su
 const summaryRow = (page: Page, label: string) => summary(page).getByText(label, { exact: true }).locator('..');
 const buyButton = (page: Page) => summary(page).getByRole('button', { name: /^Buy tickets/ });
 const tryAgain = (page: Page) => summary(page).getByRole('button', { name: 'Try again' });
-const tier = (page: Page, name: string) =>
-  main(page).getByRole('region', { name: 'Select Ticket Tier' }).getByRole('button', { name: new RegExp(`^${name}`) });
+const tiers = (page: Page) => main(page).getByRole('region', { name: 'Select Ticket Tier' });
+const tier = (page: Page, name: string) => tiers(page).getByRole('group', { name, exact: true });
+// Adds a ticket type to the order: its Add button turns into the quantity stepper (#485)
+const add = (page: Page, tierName: string) => tiers(page).getByRole('button', { name: `Add ${tierName}`, exact: true }).click();
 const stepper = (page: Page, tierName: string) => main(page).getByRole('group', { name: `${tierName} tickets` });
 const increase = (page: Page, tierName: string) => stepper(page, tierName).getByRole('button', { name: `Increase ${tierName.toLowerCase()} tickets` });
 const decrease = (page: Page, tierName: string) => stepper(page, tierName).getByRole('button', { name: `Decrease ${tierName.toLowerCase()} tickets` });
@@ -86,15 +88,25 @@ async function chooseQuantity(page: Page, tierName: string, quantity: number) {
   await expect(stepper(page, tierName).locator('output')).toHaveText(String(quantity));
 }
 
-async function openEvent(page: Page, event: { apiId: string; title: string }) {
+// Nothing is in the order when the page opens (#485). Like a buyer, these add one ticket of the
+// first type, General Admission, when the event has it; `add: false` leaves the order empty.
+async function addFirstType(page: Page, addIt: boolean) {
+  await expect(tiers(page)).toBeVisible();
+  const addGa = tiers(page).getByRole('button', { name: 'Add General Admission', exact: true });
+  if (addIt && (await addGa.count()) > 0) await addGa.click();
+}
+
+async function openEvent(page: Page, event: { apiId: string; title: string }, { add: addIt = true } = {}) {
   await page.goto(`/events/${event.apiId}`);
   await expect(main(page).getByRole('heading', { level: 1, name: event.title })).toBeVisible();
+  await addFirstType(page, addIt);
 }
 
 // Signs in through the app and opens the event, ready to buy
-async function openSignedIn(page: Page, signIn: (who: Account, options?: { path?: string }) => Promise<void>, who: Account, event: { apiId: string; title: string }) {
+async function openSignedIn(page: Page, signIn: (who: Account, options?: { path?: string }) => Promise<void>, who: Account, event: { apiId: string; title: string }, { add: addIt = true } = {}) {
   await signIn(who, { path: `/events/${event.apiId}` });
   await expect(main(page).getByRole('heading', { level: 1, name: event.title })).toBeVisible();
+  await addFirstType(page, addIt);
 }
 
 // A second buyer in their own browser, with their own wallet
@@ -105,6 +117,7 @@ async function secondBuyer(browser: Browser, testInfo: TestInfo, who: Account, e
   const page = await context.newPage();
   await signInThroughUi(page, wallet, who, { path: `/events/${event.apiId}` });
   await expect(main(page).getByRole('heading', { level: 1, name: event.title })).toBeVisible();
+  await addFirstType(page, true);
   return { page, wallet, close: () => context.close() };
 }
 
@@ -183,13 +196,13 @@ test.describe('why a purchase can\'t go ahead', () => {
     await approve(accounts.jordan, chain.usdc(60)); // so the buy is the only step
     await openSignedIn(page, signIn, accounts.jordan, event);
 
-    // Sold out
-    await tier(page, 'Gone').click();
-    await expectBlocked(page, 'Gone is sold out', 'Choose another ticket type, or check the Marketplace for resale tickets.');
-    await expect(buyButton(page)).toBeDisabled();
+    // Sold out: it can't be added, and nothing is in the order yet
+    await expect(tier(page, 'Gone')).toContainText('None left');
+    await expect(tiers(page).getByRole('button', { name: 'Add Gone' })).toHaveCount(0);
+    await expect(summary(page).getByRole('button', { name: 'Add tickets to buy' })).toBeDisabled();
 
     // 3 chosen, then someone else buys 2 before this page has caught up
-    await tier(page, 'Floor').click();
+    await add(page, 'Floor');
     await chooseQuantity(page, 'Floor', 3);
     await expectSteps(page, 'Done', 'Not started');
     await chain.buyTickets(accounts.alex, { eventId: event.contractId, typeId: 0, quantity: 2 });
@@ -266,6 +279,7 @@ test.describe('why a purchase can\'t go ahead', () => {
     await page.getByRole('button', { name: 'Create account' }).click();
 
     await page.waitForURL(`${WEB_URL}/events/${event.apiId}`);
+    await add(page, 'General Admission');
     await expect(buyButton(page)).toBeEnabled({ timeout: 20_000 });
     await buyButton(page).click();
     await expect(success(page)).toBeVisible();
@@ -301,8 +315,10 @@ test.describe('why a purchase can\'t go ahead', () => {
     await chain.buyListedTicket(accounts.jordan, alexToken);
     expect(await held(accounts.jordan, event)).toBe(3);
 
-    await openSignedIn(page, signIn, accounts.jordan, event);
+    // Already at the limit: told so before adding anything, and Add is off (#485)
+    await openSignedIn(page, signIn, accounts.jordan, event, { add: false });
     await expectBlocked(page, 'Wallet limit reached', 'You can hold up to 3 tickets for this event, and you already have 3.');
+    await expect(tiers(page).getByRole('button', { name: 'Add General Admission' })).toBeDisabled();
     await expect(buyButton(page)).toBeDisabled();
     await expect(chain.ticketNft(accounts.jordan).buyTickets.staticCall(event.contractId, 0, 1)).rejects.toThrow('Per-wallet limit reached');
 
@@ -310,6 +326,7 @@ test.describe('why a purchase can\'t go ahead', () => {
     await (await chain.ticketNft(accounts.jordan).transferFrom(accounts.jordan.address, accounts.new2.address, jordanTokens[0])).wait();
     expect(await held(accounts.jordan, event)).toBe(2);
     await page.reload();
+    await add(page, 'General Admission');
     await expect(buyButton(page)).toBeEnabled();
     await expect(summaryRow(page, 'Wallet Limit')).toContainText('3 of 3');
     // and can't choose more than the one ticket left under the limit
@@ -333,6 +350,7 @@ test.describe('why a purchase can\'t go ahead', () => {
       await chain.giveUsdc(accounts.jordan.address, 95);
       await chain.setEth(accounts.jordan.address, 0);
       await page.reload();
+      await add(page, 'General Admission');
       await expectBlocked(page, 'Not enough ETH for the network fee', /Add about [\d.]+ ETH to this wallet, then try again\./);
       await expect(summaryRow(page, 'Your ETH balance')).toContainText('0');
       await expect(buyButton(page)).toBeDisabled();
@@ -459,20 +477,28 @@ test.describe('buying', () => {
     });
     await openSignedIn(page, signIn, accounts.jordan, event);
 
-    // Starts at 1, and can't go lower
+    // Nothing is in the order until Add; Add puts in 1, and lowering it to 0 takes the type out (#485)
+    await expect(stepper(page, 'Plenty')).toHaveCount(0);
+    await expect(summary(page).getByRole('button', { name: 'Add tickets to buy' })).toBeDisabled();
+    await add(page, 'Plenty');
     await expect(stepper(page, 'Plenty').locator('output')).toHaveText('1');
-    await expect(decrease(page, 'Plenty')).toBeDisabled();
+    await expect(summaryRow(page, 'Plenty × 1')).toContainText('1.00 USDC');
+    await decrease(page, 'Plenty').click();
+    await expect(stepper(page, 'Plenty')).toHaveCount(0);
+    await expect(summaryRow(page, 'Tickets')).toContainText('None added yet');
+    await add(page, 'Plenty');
 
-    // 150 left and no wallet limit: 100, the most one purchase can buy
+    // 150 left and no wallet limit: 100, the most one purchase can buy, counting every type
     await chooseQuantity(page, 'Plenty', 100);
     await expect(increase(page, 'Plenty')).toBeDisabled();
+    await expect(tiers(page).getByRole('button', { name: 'Add Few' })).toBeDisabled();
     await expect(buyButton(page)).toHaveText(/Buy tickets — 100\.00 USDC/);
     await expect(buyButton(page)).toBeEnabled();
     await expect(chain.ticketNft(accounts.jordan).buyTickets.staticCall(event.contractId, 0, 101)).rejects.toThrow('Quantity must be between 1 and 100');
 
     // 3 left: 3
-    await tier(page, 'Few').click();
-    await expect(stepper(page, 'Few').locator('output')).toHaveText('1');
+    await page.reload();
+    await add(page, 'Few');
     await chooseQuantity(page, 'Few', 3);
     await expect(increase(page, 'Few')).toBeDisabled();
 
@@ -480,15 +506,17 @@ test.describe('buying', () => {
     const limited = await createPublishedEvent({ title: 'How Many Limited', perWalletLimit: 4, ticketTypes: [{ name: 'Plenty', price: 1, supply: 150 }] });
     await chain.buyTickets(accounts.jordan, { eventId: limited.contractId });
     await openEvent(page, limited);
+    await expect(summaryRow(page, 'Wallet Limit')).toContainText('1 of 4');
+    await add(page, 'Plenty');
     await chooseQuantity(page, 'Plenty', 3);
     await expect(increase(page, 'Plenty')).toBeDisabled();
     await expect(summaryRow(page, 'Wallet Limit')).toContainText('4 of 4');
   });
 
-  test('each ticket type of an event with several, with prices in cents: the total is exactly what leaves the wallet', async ({ page, signIn }) => {
+  test('several ticket types in one order, with prices in cents: one purchase, and the total is exactly what leaves the wallet (#485)', async ({ page, signIn, wallet }) => {
     const event = await createPublishedEvent({
       title: 'Prices In Cents',
-      perWalletLimit: 0,
+      perWalletLimit: 6,
       ticketTypes: [
         { name: 'Balcony', price: 12.5, supply: 10 },
         { name: 'Standing', price: 7.25, supply: 10 },
@@ -503,17 +531,24 @@ test.describe('buying', () => {
       { name: 'Student', typeId: 2, quantity: 2, total: '1.98' },
     ];
     for (const order of orders) {
-      await tier(page, order.name).click();
+      await add(page, order.name);
       await chooseQuantity(page, order.name, order.quantity);
-      await expect(summaryRow(page, 'Selected Tier')).toContainText(order.name);
-      await expect(buyButton(page)).toHaveText(new RegExp(`Buy tickets — ${order.total.replace('.', '\\.')} USDC`));
-      const before = await chain.usdcBalance(accounts.jordan.address);
-
-      await buyButton(page).click();
-      await expect(success(page)).toBeVisible();
-      expect(before - (await chain.usdcBalance(accounts.jordan.address)), order.name).toBe(chain.usdc(order.total));
-      expect(await soldOf(event, order.typeId), order.name).toBe(order.quantity);
+      await expect(summaryRow(page, `${order.name} × ${order.quantity}`)).toContainText(`${order.total} USDC`);
     }
+    // The order fills the wallet limit, so nothing more can be added
+    await expect(summaryRow(page, 'Quantity')).toContainText('6');
+    await expect(summaryRow(page, 'Wallet Limit')).toContainText('6 of 6');
+    await expect(increase(page, 'Balcony')).toBeDisabled();
+    await expect(buyButton(page)).toHaveText(/Buy tickets — 36\.23 USDC/);
+    const before = await chain.usdcBalance(accounts.jordan.address);
+    const sent = wallet.requests.length;
+
+    await buyButton(page).click();
+    await expect(success(page)).toBeVisible();
+    // Allow USDC, then one purchase for the three types
+    expect(sendsSince(wallet, sent)).toBe(2);
+    expect(before - (await chain.usdcBalance(accounts.jordan.address))).toBe(chain.usdc('36.23'));
+    for (const order of orders) expect(await soldOf(event, order.typeId), order.name).toBe(order.quantity);
     expect(await held(accounts.jordan, event)).toBe(6);
   });
 
@@ -728,8 +763,10 @@ test.describe('while the page is open', () => {
     await expect(errorAlert(alex.page)).toHaveText(PURCHASE_ERRORS.notEnoughLeft);
     expect(await held(accounts.alex, event)).toBe(0);
     expect(await chain.usdcBalance(accounts.alex.address)).toBe(alexUsdc);
-    // Then Alex's page shows the type as sold out
-    await expectBlocked(alex.page, 'General Admission is sold out');
+    // Then Alex's page shows the type as sold out, and it can be taken out of the order
+    await expectBlocked(alex.page, 'General Admission is sold out', 'Take it out of your order, or check the Marketplace for resale tickets.');
+    await tiers(alex.page).getByRole('button', { name: 'Remove General Admission' }).click();
+    await expect(summaryRow(alex.page, 'Tickets')).toContainText('None added yet');
     await alex.close();
   });
 
@@ -820,6 +857,7 @@ test.describe('after buying', () => {
   test('a free ticket type is bought without an allow step', async ({ page, signIn, wallet }) => {
     const event = await createPublishedEvent({ title: 'Free Entry', ticketTypes: [{ name: 'Free Admission', price: 0, supply: 50 }] });
     await openSignedIn(page, signIn, accounts.jordan, event);
+    await add(page, 'Free Admission');
     await expect(buyButton(page)).toHaveText(/Buy tickets — 0\.00 USDC/);
     await expectSteps(page, 'Done', 'Not started');
     const usdcBefore = await chain.usdcBalance(accounts.jordan.address);

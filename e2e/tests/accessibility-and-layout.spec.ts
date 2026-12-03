@@ -203,8 +203,13 @@ test.describe('keyboard only', () => {
     // A fresh page load, so the first Tab doesn't land while the page is still arriving
     await signIn(accounts.jordan);
     await page.goto(`/events/${event.apiId}`);
-    await expect(buyButton(page)).toBeEnabled();
+    const addGa = main(page).getByRole('button', { name: 'Add General Admission', exact: true });
+    await expect(addGa).toBeEnabled();
 
+    // Add puts one in the order (#485), then the stepper takes it to 2
+    await tabTo(page, addGa);
+    await page.keyboard.press('Enter');
+    await expect(buyButton(page)).toBeEnabled();
     await tabTo(page, main(page).getByRole('button', { name: 'Increase general admission tickets' }));
     await page.keyboard.press('Enter');
     await tabTo(page, buyButton(page));

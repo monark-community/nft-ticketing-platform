@@ -256,6 +256,7 @@ test('the demo journey: organizer request, approval, event, sale, check-in, resa
     const { page } = a;
     const before = await chain.usdcBalance(attendeeA.address);
 
+    await page.getByRole('button', { name: `Add ${GA.name}`, exact: true }).click();
     await page.getByRole('button', { name: `Increase ${GA.name.toLowerCase()} tickets` }).click();
     await page.getByRole('button', { name: `Buy tickets — ${(GA.price * 2).toFixed(2)} USDC` }).click();
     await expect(page.getByText("You're going!")).toBeVisible({ timeout: 60_000 });

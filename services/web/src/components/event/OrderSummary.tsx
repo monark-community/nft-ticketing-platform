@@ -8,8 +8,7 @@ import { formatEth, formatTokenAmount } from "@/lib/token-amount";
 import { cn } from "@/lib/utils";
 
 interface OrderSummaryProps {
-  tier: EventTier | null;
-  quantity: number;
+  lines: { tier: EventTier; quantity: number }[]; // the ticket types in the order (#485)
   total: bigint;
   usdcDecimals: number;
   presaleActive: boolean;
@@ -22,10 +21,10 @@ interface OrderSummaryProps {
 }
 
 // Order summary card from Figma (#148): the order's terms before buying. The rows come from the
-// contract, so what the user sees is what buyTickets() will charge.
+// contract, so what the user sees is what the purchase will charge. One row per ticket type in the
+// order (#485), and the quantity and wallet limit count all of them.
 export function OrderSummary({
-  tier,
-  quantity,
+  lines,
   total,
   usdcDecimals,
   presaleActive,
@@ -36,7 +35,8 @@ export function OrderSummary({
   walletAddress,
   children,
 }: OrderSummaryProps) {
-  const soldOut = !tier || tier.remaining <= 0;
+  const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const empty = lines.length === 0;
   const usdc = (value: bigint) => `${formatTokenAmount(value, usdcDecimals)} USDC`;
 
   // Tickets this wallet will hold after the order, e.g. "2 of 4". Over the limit, it shows what it
@@ -49,7 +49,7 @@ export function OrderSummary({
         ? "No limit"
         : held === null
           ? `${perWalletLimit} per wallet`
-          : `${held + (soldOut || overLimit ? 0 : quantity)} of ${perWalletLimit}`;
+          : `${held + (overLimit ? 0 : quantity)} of ${perWalletLimit}`;
 
   return (
     <section
@@ -64,11 +64,16 @@ export function OrderSummary({
 
       <dl className="flex flex-col gap-[10px] py-4">
         {presaleActive && <Row label="Sale phase" value="Presale" valueClassName="text-primary" />}
-        <Row label="Selected Tier" value={tier?.name ?? "—"} valueClassName="font-sans font-medium" />
-        <Row label="Unit Price" value={tier ? usdc(tier.price) : "—"} />
-        <Row label="Quantity" value={soldOut ? "—" : String(quantity)} />
+        {empty ? (
+          <Row label="Tickets" value="None added yet" valueClassName="font-sans font-medium text-muted-foreground" />
+        ) : (
+          lines.map(({ tier, quantity: count }) => (
+            <Row key={tier.key} label={`${tier.name} × ${count}`} value={usdc(tier.price * BigInt(count))} />
+          ))
+        )}
+        <Row label="Quantity" value={empty ? "—" : String(quantity)} />
         <Row label="Wallet Limit" value={walletLimit} valueClassName={overLimit ? "text-destructive" : undefined} />
-        <Row label="Network fee (est.)" value={networkFee !== null && !soldOut ? `~${formatEth(networkFee)} ETH` : "—"} valueClassName="text-primary" />
+        <Row label="Network fee (est.)" value={networkFee !== null && !empty ? `~${formatEth(networkFee)} ETH` : "—"} valueClassName="text-primary" />
         {block?.reason === "notEnoughUsdc" && <Row label="Your USDC balance" value={usdc(block.balance)} valueClassName="text-destructive" />}
         {block?.reason === "notEnoughEth" && <Row label="Your ETH balance" value={`${formatEth(block.balance)} ETH`} />}
       </dl>
@@ -78,7 +83,7 @@ export function OrderSummary({
         <span className="flex flex-col items-end">
           {/* Rolls like a counter when the quantity or the type changes (#367) */}
           <span className="font-mono text-3xl leading-[37.5px] font-bold text-primary">
-            <RollingNumber value={soldOut ? "—" : formatTokenAmount(total, usdcDecimals)} align="end" />
+            <RollingNumber value={empty ? "—" : formatTokenAmount(total, usdcDecimals)} align="end" />
           </span>
           <span className="font-mono text-[10px] leading-[15px] tracking-[0.05em] text-muted-foreground uppercase">USDC</span>
         </span>

@@ -52,8 +52,10 @@ const summary = (page: Page) => main(page).getByRole('region', { name: 'Order Su
 // A row of the order summary, such as "Wallet Limit  6 per wallet"
 const summaryRow = (page: Page, label: string) => summary(page).getByText(label, { exact: true }).locator('..');
 const buyButton = (page: Page) => summary(page).getByRole('button', { name: /^Buy tickets/ });
-// A ticket type's card: its button holds the name, a badge, the price and how many are left
-const tier = (page: Page, name: string) => main(page).getByRole('region', { name: 'Select Ticket Tier' }).getByRole('button', { name: new RegExp(`^${name}`) });
+// A ticket type's card: the name, a badge, the price, how many are left and its Add button or stepper
+const tiers = (page: Page) => main(page).getByRole('region', { name: 'Select Ticket Tier' });
+const tier = (page: Page, name: string) => tiers(page).getByRole('group', { name, exact: true });
+const addButton = (page: Page, name: string) => tiers(page).getByRole('button', { name: `Add ${name}`, exact: true });
 const availability = (page: Page) => main(page).getByRole('heading', { name: 'Ticket Availability Status' }).locator('..');
 const bar = (page: Page) => main(page).getByRole('progressbar', { name: 'Tickets remaining' });
 const about = (page: Page) => main(page).getByRole('button', { name: /^About this event/ });
@@ -265,24 +267,18 @@ test.describe('availability', () => {
     const earlyBird = tier(page, 'Early Bird');
     await expect(earlyBird).toContainText('Sold out');
     await expect(earlyBird).toContainText('None left');
-    // The first type with tickets left is the one selected
-    await expect(tier(page, 'General Admission')).toHaveAttribute('aria-pressed', 'true');
-    await expect(earlyBird).toHaveAttribute('aria-pressed', 'false');
-
-    await earlyBird.click();
-    await expect(earlyBird).toHaveAttribute('aria-pressed', 'true');
-    await expect(summary(page).getByText('Early Bird is sold out')).toBeVisible();
-    await expect(summary(page).getByText('Choose another ticket type, or check the Marketplace for resale tickets.')).toBeVisible();
+    // Nothing is in the order when the page opens (#485)
+    await expect(summaryRow(page, 'Tickets')).toContainText('None added yet');
     await expect(summaryRow(page, 'Quantity')).toContainText('—');
-    await expect(buyButton(page)).toBeDisabled();
-    // No quantity to choose
+    // A sold-out type can't be added, and has no quantity to choose
+    await expect(addButton(page, 'Early Bird')).toHaveCount(0);
     await expect(main(page).getByRole('group', { name: 'Early Bird tickets' })).toHaveCount(0);
-    await expect(summary(page).getByRole('link', { name: 'See resale tickets' })).toHaveAttribute('href', '/marketplace');
 
-    // Another type can still be bought
-    await tier(page, 'VIP').click();
-    await expect(summary(page).getByText('Early Bird is sold out')).toHaveCount(0);
-    await expect(summaryRow(page, 'Selected Tier')).toContainText('VIP');
+    // The others can
+    await addButton(page, 'VIP').click();
+    await expect(tier(page, 'VIP')).toContainText('Added');
+    await expect(summaryRow(page, 'VIP × 1')).toBeVisible();
+    await expect(summaryRow(page, 'Quantity')).toContainText('1');
   });
 
   test('a fully sold-out event', async ({ page }) => {
@@ -308,7 +304,8 @@ test.describe('availability', () => {
       await expect(tier(page, name)).toContainText('Sold out');
       await expect(tier(page, name)).toContainText('None left');
     }
-    await expect(summary(page).getByText('Floor is sold out')).toBeVisible();
+    await expect(summary(page).getByText('Every ticket type is sold out. Check the Marketplace for resale tickets.')).toBeVisible();
+    await expect(tiers(page).getByRole('button', { name: /^Add / })).toHaveCount(0);
     await expect(buyButton(page)).toBeDisabled();
     await expect(summary(page).getByRole('link', { name: 'See resale tickets' })).toBeVisible();
 
@@ -345,11 +342,13 @@ test.describe('resale rules and wallet limit', () => {
     await page.keyboard.press('Enter');
     await expect(resaleRules(page)).toHaveAttribute('aria-expanded', 'false');
 
-    // Signed in, the limit counts the tickets the wallet holds: none yet, 1 in the order
+    // Signed in, the limit counts the tickets the wallet holds and the ones in the order
     await signIn('attendee', { path: `/events/${event.apiId}` });
-    await expect(summaryRow(page, 'Wallet Limit')).toContainText('1 of 6');
+    await expect(summaryRow(page, 'Wallet Limit')).toContainText('0 of 6');
     await chain.buyTickets(accounts.alex, { eventId: event.contractId, quantity: 2 });
     await page.reload();
+    await expect(summaryRow(page, 'Wallet Limit')).toContainText('2 of 6');
+    await addButton(page, 'General Admission').click();
     await expect(summaryRow(page, 'Wallet Limit')).toContainText('3 of 6');
   });
 
@@ -459,13 +458,13 @@ test.describe('on a phone', () => {
     await openEvent(page, seededEvents.gala);
     const height = page.viewportSize()!.height;
 
-    // At the bottom edge of the screen, with the selected type and the total
+    // At the bottom edge of the screen, with the order and its total
     const barBox = async () => (await buyBar(page).locator('../..').boundingBox())!;
     await expect(buyBar(page)).toBeInViewport();
     expect(Math.round((await barBox()).y + (await barBox()).height)).toBe(height);
     const barText = buyBar(page).locator('..');
-    await expect(barText).toContainText('General Admission');
-    await expect(barText).toContainText('15.00 USDC');
+    await expect(barText).toContainText('No tickets added yet');
+    await expect(barText).toContainText('—');
 
     // It stays there while the page scrolls
     await page.mouse.wheel(0, 600);
@@ -473,12 +472,13 @@ test.describe('on a phone', () => {
     await expect(buyBar(page)).toBeInViewport();
     expect(Math.round((await barBox()).y + (await barBox()).height)).toBe(height);
 
-    // It follows the selection
-    await tier(page, 'VIP').click();
-    await expect(barText).toContainText('VIP');
-    await expect(barText).toContainText('28.00 USDC');
-    await tier(page, 'Early Bird').click(); // sold out
-    await expect(barText).toContainText('—');
+    // It follows the order
+    await addButton(page, 'General Admission').click();
+    await expect(barText).toContainText('1 × General Admission');
+    await expect(barText).toContainText('15.00 USDC');
+    await addButton(page, 'VIP').click();
+    await expect(barText).toContainText('1 × General Admission + 1 × VIP');
+    await expect(barText).toContainText('43.00 USDC');
 
     // "Review & buy" brings the order summary into view
     await page.evaluate(() => window.scrollTo(0, 0));

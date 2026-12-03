@@ -18,9 +18,8 @@ const ok: PurchaseCheckInput = {
   saleActive: true,
   endTime: NOW + 86_400,
   now: NOW,
-  tierName: "General Admission",
-  remaining: 160,
-  quantity: 2,
+  lines: [{ tierName: "General Admission", remaining: 160, quantity: 2 }],
+  anyLeft: true,
   isConnected: true,
   onContractChain: true,
   signedIn: true,
@@ -35,6 +34,8 @@ const ok: PurchaseCheckInput = {
   ethNeeded: BigInt(500_000_000_000_000),
 };
 
+const line = (change: Partial<PurchaseCheckInput["lines"][number]>) => ({ lines: [{ ...ok.lines[0], ...change }] });
+
 describe("getPurchaseBlock", () => {
   it("allows a purchase that passes every check", () => {
     expect(getPurchaseBlock(ok)).toBeNull();
@@ -44,13 +45,15 @@ describe("getPurchaseBlock", () => {
     ["the event is not on-chain yet", { configured: false }, "notOnSale"],
     ["sales are not open", { saleActive: false }, "saleNotActive"],
     ["the event has ended", { endTime: NOW }, "saleEnded"],
-    ["the type is sold out", { remaining: 0 }, "soldOut"],
-    ["the quantity is more than what's left", { remaining: 1 }, "notEnoughLeft"],
+    ["a type in the order is sold out", line({ remaining: 0 }), "soldOut"],
+    ["the quantity is more than what's left", line({ remaining: 1 }), "notEnoughLeft"],
+    ["every type is sold out", { lines: [], anyLeft: false }, "soldOut"],
     ["no wallet is connected", { isConnected: false }, "notConnected"],
     ["the wallet is on another network", { onContractChain: false }, "wrongNetwork"],
     ["the wallet isn't signed in", { signedIn: false }, "notSignedIn"],
     ["the account has no name or email yet", { profileComplete: false }, "profileIncomplete"],
     ["presale is on and the wallet is not on the guest list", { presaleActive: true }, "notOnGuestList"],
+    ["nothing is in the order yet", { lines: [] }, "emptyOrder"],
     ["the purchase goes over the wallet limit", { held: 3 }, "walletLimit"],
     ["the wallet doesn't have enough USDC", { usdcBalance: usdc(12.4) }, "notEnoughUsdc"],
     ["the wallet can't pay the network fee", { ethBalance: BigInt(1) }, "notEnoughEth"],
@@ -71,7 +74,27 @@ describe("getPurchaseBlock", () => {
   });
 
   it("shows event-wide reasons before asking for a wallet", () => {
-    expect(getPurchaseBlock({ ...ok, remaining: 0, isConnected: false })?.reason).toBe("soldOut");
+    expect(getPurchaseBlock({ ...ok, ...line({ remaining: 0 }), isConnected: false })?.reason).toBe("soldOut");
+  });
+
+  it("asks for the wallet and the account before tickets are added (#485)", () => {
+    expect(getPurchaseBlock({ ...ok, lines: [], isConnected: false })?.reason).toBe("notConnected");
+    expect(getPurchaseBlock({ ...ok, lines: [], signedIn: false })?.reason).toBe("notSignedIn");
+  });
+
+  it("tells a wallet already at the limit before anything is added (#485)", () => {
+    expect(getPurchaseBlock({ ...ok, lines: [], held: 4 })).toEqual({ reason: "walletLimit", limit: 4, held: 4 });
+  });
+
+  it("checks each type in the order against what's left of it (#485)", () => {
+    const lines = [ok.lines[0], { tierName: "VIP", remaining: 1, quantity: 2 }];
+    expect(getPurchaseBlock({ ...ok, lines })).toEqual({ reason: "notEnoughLeft", tierName: "VIP", remaining: 1 });
+  });
+
+  it("counts every type in the order against the wallet limit (#485)", () => {
+    const lines = [ok.lines[0], { tierName: "VIP", remaining: 10, quantity: 2 }];
+    expect(getPurchaseBlock({ ...ok, lines })?.reason).toBeUndefined();
+    expect(getPurchaseBlock({ ...ok, lines, held: 1 })).toEqual({ reason: "walletLimit", limit: 4, held: 1 });
   });
 });
 
@@ -88,8 +111,14 @@ describe("getMaxQuantity", () => {
     expect(getMaxQuantity({ remaining: 1000, perWalletLimit: 0, held: 0 })).toBe(100);
   });
 
-  it("never goes below 1", () => {
-    expect(getMaxQuantity({ remaining: 0, perWalletLimit: 4, held: 4 })).toBe(1);
+  it("leaves room for the order's other types (#485)", () => {
+    expect(getMaxQuantity({ remaining: 160, perWalletLimit: 4, held: 1, inOrder: 2 })).toBe(1);
+    expect(getMaxQuantity({ remaining: 1000, perWalletLimit: 0, held: 0, inOrder: 60 })).toBe(40);
+  });
+
+  it("is 0 when there's no room, so Add is disabled", () => {
+    expect(getMaxQuantity({ remaining: 0, perWalletLimit: 4, held: 0 })).toBe(0);
+    expect(getMaxQuantity({ remaining: 10, perWalletLimit: 4, held: 2, inOrder: 2 })).toBe(0);
   });
 });
 
@@ -116,9 +145,9 @@ describe("getBlockMessage", () => {
   });
 
   it("says how many more tickets the wallet may buy", () => {
-    const block = getPurchaseBlock({ ...ok, quantity: 3, held: 2 })!;
+    const block = getPurchaseBlock({ ...ok, ...line({ quantity: 3 }), held: 2 })!;
     expect(getBlockMessage(block, options).message).toBe(
-      "You can hold up to 4 tickets for this event, and you already have 2. Lower the quantity to 2 or fewer.",
+      "You can hold up to 4 tickets for this event, and you already have 2. Lower your order to 2 tickets or fewer.",
     );
   });
 
@@ -128,5 +157,9 @@ describe("getBlockMessage", () => {
 
   it("names the sold-out ticket type", () => {
     expect(getBlockMessage({ reason: "soldOut", tierName: "Early Bird" }, options).title).toBe("Early Bird is sold out");
+  });
+
+  it("says when every type is sold out", () => {
+    expect(getBlockMessage({ reason: "soldOut", tierName: "Every ticket type", all: true }, options).title).toBe("Sold out");
   });
 });

@@ -139,6 +139,13 @@ function Actions({
         <RotateCw aria-hidden="true" /> Try again
       </Button>
     );
+  } else if (block?.reason === "emptyOrder") {
+    // Nothing added yet (#485): the button says what to do instead of an alert
+    button = (
+      <Button size="lg" className="w-full" disabled>
+        Add tickets to buy
+      </Button>
+    );
   } else {
     const soldOut = block?.reason === "soldOut";
     button = (
@@ -196,7 +203,7 @@ function Actions({
       )}
 
       {/* Blocked states. Hidden while busy so they don't flash when balances refresh mid-purchase. */}
-      {!isBusy && block && blockMessage && (
+      {!isBusy && block && blockMessage && block.reason !== "emptyOrder" && (
         <Alert
           tone={blockMessage.tone}
           title={blockMessage.title}
