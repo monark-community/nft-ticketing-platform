@@ -206,11 +206,26 @@ test.describe('keyboard only', () => {
     const addGa = main(page).getByRole('button', { name: 'Add General Admission', exact: true });
     await expect(addGa).toBeEnabled();
 
-    // Add puts one in the order (#485), then the stepper takes it to 2
+    const increaseGa = main(page).getByRole('button', { name: 'Increase general admission tickets' });
+    const decreaseGa = main(page).getByRole('button', { name: 'Decrease general admission tickets' });
+
+    // Add puts one in the order (#485) and the focus moves to the stepper that replaces it, so
+    // Enter again takes it to 2. Lowering it to 0 brings Add back, with the focus on it.
     await tabTo(page, addGa);
     await page.keyboard.press('Enter');
-    await expect(buyButton(page)).toBeEnabled();
-    await tabTo(page, main(page).getByRole('button', { name: 'Increase general admission tickets' }));
+    await expect(increaseGa).toBeFocused();
+    await expectFocusShows(page);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Tab');
+    await expect(decreaseGa).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect(addGa).toBeFocused();
+    await expectFocusShows(page);
+    await expect(summary(page).getByRole('button', { name: 'Add tickets to buy' })).toBeDisabled();
+
+    await page.keyboard.press('Enter');
+    await expect(increaseGa).toBeFocused();
     await page.keyboard.press('Enter');
     await tabTo(page, buyButton(page));
     await expect(buyButton(page)).toContainText('40.00 USDC');

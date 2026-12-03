@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Users } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,13 +33,30 @@ export function TierCard({ tier, usdcDecimals, quantity, maxQuantity, onQuantity
   const soldOut = stock === "soldOut";
   const selected = quantity > 0;
 
+  // Add, lowering the type to 0 and Remove each replace the button that was used. Instead of being
+  // dropped to the page body, the focus moves to what replaced it: the stepper's Increase (Decrease
+  // when no more can be added), the Add button, or the card when there's no button left.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<"stepper" | "add" | "card" | null>(null);
+  useEffect(() => {
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    const buttons = Array.from(controlsRef.current?.querySelectorAll("button") ?? []).filter((button) => !button.disabled);
+    const next = target === "stepper" ? buttons.at(-1) : target === "add" ? buttons[0] : undefined;
+    (next ?? cardRef.current)?.focus();
+  });
+
   return (
     <div
+      ref={cardRef}
       role="group"
       aria-label={tier.name}
+      tabIndex={-1}
       className={cn(
         // The second pixel of the selected border is an inset ring, so the border can fade in and out
-        "relative flex flex-col rounded-lg border bg-card p-6 transition-[border-color,box-shadow] duration-[140ms]",
+        "relative flex flex-col rounded-lg border bg-card p-6 transition-[border-color,box-shadow] duration-[140ms] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         selected
           ? "border-primary shadow-[inset_0_0_0_1px_var(--primary),0_10px_15px_-3px_var(--primary-tint)]"
           : "border-border shadow-[inset_0_0_0_0_transparent,0_0_0_0_transparent] hover:border-border-accent",
@@ -78,7 +96,16 @@ export function TierCard({ tier, usdcDecimals, quantity, maxQuantity, onQuantity
         // Sold out while in the order: the order summary says so, and this takes it out
         <div className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4">
           <span className="type-body-sm text-muted-foreground">In your order, but none are left</span>
-          <Button variant="outline" size="sm" onClick={() => onQuantityChange(0)} disabled={disabled} aria-label={`Remove ${tier.name}`}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              focusNext.current = "card";
+              onQuantityChange(0);
+            }}
+            disabled={disabled}
+            aria-label={`Remove ${tier.name}`}
+          >
             Remove
           </Button>
         </div>
@@ -86,7 +113,7 @@ export function TierCard({ tier, usdcDecimals, quantity, maxQuantity, onQuantity
 
       {!soldOut && (
         <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4">
-          <div className="flex min-h-9 items-center justify-between gap-4">
+          <div ref={controlsRef} className="flex min-h-9 items-center justify-between gap-4">
             <span className="flex items-center gap-2 type-body-md-strong text-foreground">
               <Users className="size-4 text-primary" aria-hidden="true" />
               Quantity
@@ -96,7 +123,10 @@ export function TierCard({ tier, usdcDecimals, quantity, maxQuantity, onQuantity
                 value={quantity}
                 min={0}
                 max={Math.max(maxQuantity, quantity)}
-                onChange={onQuantityChange}
+                onChange={(value) => {
+                  if (value === 0) focusNext.current = "add";
+                  onQuantityChange(value);
+                }}
                 disabled={disabled}
                 label={`${tier.name} tickets`}
               />
@@ -104,7 +134,10 @@ export function TierCard({ tier, usdcDecimals, quantity, maxQuantity, onQuantity
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => onQuantityChange(1)}
+                onClick={() => {
+                  focusNext.current = "stepper";
+                  onQuantityChange(1);
+                }}
                 disabled={disabled || maxQuantity < 1}
                 aria-label={`Add ${tier.name}`}
               >

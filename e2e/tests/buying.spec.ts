@@ -511,6 +511,13 @@ test.describe('buying', () => {
     await chooseQuantity(page, 'Plenty', 3);
     await expect(increase(page, 'Plenty')).toBeDisabled();
     await expect(summaryRow(page, 'Wallet Limit')).toContainText('4 of 4');
+
+    // A wallet limit of 1: after Add there's no Increase, so the focus goes to Decrease
+    const justOne = await createPublishedEvent({ title: 'Just One', perWalletLimit: 1, ticketTypes: [{ name: 'Plenty', price: 1, supply: 150 }] });
+    await openEvent(page, justOne, { add: false });
+    await add(page, 'Plenty');
+    await expect(increase(page, 'Plenty')).toBeDisabled();
+    await expect(decrease(page, 'Plenty')).toBeFocused();
   });
 
   test('several ticket types in one order, with prices in cents: one purchase, and the total is exactly what leaves the wallet (#485)', async ({ page, signIn, wallet }) => {
@@ -767,6 +774,8 @@ test.describe('while the page is open', () => {
     await expectBlocked(alex.page, 'General Admission is sold out', 'Take it out of your order, or check the Marketplace for resale tickets.');
     await tiers(alex.page).getByRole('button', { name: 'Remove General Admission' }).click();
     await expect(summaryRow(alex.page, 'Tickets')).toContainText('None added yet');
+    // With its only button gone, the focus stays on the type's card, not the top of the page
+    await expect(tier(alex.page, 'General Admission')).toBeFocused();
     await alex.close();
   });
 
