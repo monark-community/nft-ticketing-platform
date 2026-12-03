@@ -1010,7 +1010,7 @@ test.describe('publishing', () => {
       await expect(main).toContainText('VIP');
       await expect(main).toContainText('45.50');
       await expect(main).toContainText('50 left');
-      await expect(main).toContainText('1 of 6'); // the per-wallet limit
+      await expect(main).toContainText('0 of 6'); // the per-wallet limit, with nothing in the order yet
       await main.getByRole('button', { name: 'Resale rules' }).click();
       await expect(main).toContainText('1.5× cap · 7.5% royalty');
       await expect(main).toContainText('Before the event, resale on NFTokenPass is capped at 1.5× face value.');

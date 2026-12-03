@@ -242,6 +242,102 @@ describe("TicketNFT - Primary Sale & Revenue", function () {
         });
     });
 
+    describe("Buying several types in one purchase (#485)", function () {
+        it("buys 2 GA and 1 VIP with one USDC payment and mints them in order", async function () {
+            await openSale();
+            const balanceBefore = await usdc.balanceOf(buyer.address);
+            const total = PRICE * 2n + VIP_PRICE;
+
+            const tx = ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [2, 1]);
+            await expect(tx).to.changeTokenBalances(usdc, [buyer, ticketNFT], [-total, total]);
+            await expect(tx)
+                .to.emit(ticketNFT, "TicketPurchased").withArgs(0, EVENT_ID, 0, buyer.address, PRICE)
+                .and.to.emit(ticketNFT, "TicketPurchased").withArgs(1, EVENT_ID, 0, buyer.address, PRICE)
+                .and.to.emit(ticketNFT, "TicketPurchased").withArgs(2, EVENT_ID, 1, buyer.address, VIP_PRICE);
+            const receipt = await (await tx).wait();
+            const usdcTransfer = usdc.interface.getEvent("Transfer").topicHash;
+            const transfers = receipt.logs.filter((log: any) => log.address === usdc.target && log.topics[0] === usdcTransfer);
+            expect(transfers).to.have.length(1);
+
+            expect(await ticketNFT.tokenTicketType(2)).to.equal(1);
+            expect(await ticketNFT.tokenFaceValue(2)).to.equal(VIP_PRICE);
+            expect(await ticketNFT.tokenURI(2)).to.equal(VIP_URI);
+            expect(await usdc.balanceOf(buyer.address)).to.equal(balanceBefore - total);
+            expect((await ticketNFT.ticketTypes(EVENT_ID, 0)).sold).to.equal(2);
+            expect((await ticketNFT.ticketTypes(EVENT_ID, 1)).sold).to.equal(1);
+            expect((await ticketNFT.eventConfigs(EVENT_ID)).sold).to.equal(3);
+            expect(await ticketNFT.eventRevenue(EVENT_ID)).to.equal(total);
+            expect(await ticketNFT.eventTicketsHeld(EVENT_ID, buyer.address)).to.equal(3);
+        });
+
+        it("returns the first token ID", async function () {
+            await openSale();
+            await ticketNFT.connect(buyer).buyTickets(EVENT_ID, 0, 1);
+            expect(await ticketNFT.connect(buyer).batchBuyTickets.staticCall(EVENT_ID, [0, 1], [1, 1])).to.equal(1);
+        });
+
+        it("counts every type together against the per-wallet limit", async function () {
+            await ticketNFT.connect(organizer).configureEvent(EVENT_ID, END_TIME, 1000, 11000, 3);
+            await ticketNFT.connect(organizer).addTicketType(EVENT_ID, PRICE, 100, GA_URI);
+            await ticketNFT.connect(organizer).addTicketType(EVENT_ID, VIP_PRICE, 10, VIP_URI);
+            await ticketNFT.connect(organizer).setSaleActive(EVENT_ID, true);
+
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [2, 2]))
+                .to.be.revertedWith("Per-wallet limit reached");
+            await ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [2, 1]);
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0], [1]))
+                .to.be.revertedWith("Per-wallet limit reached");
+        });
+
+        it("checks each type's supply, counting a type listed twice together", async function () {
+            await openSale(100, 2);
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [1, 3]))
+                .to.be.revertedWith("Not enough tickets left");
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [1, 1], [1, 2]))
+                .to.be.revertedWith("Not enough tickets left");
+            await ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [1, 1], [1, 1]);
+            expect((await ticketNFT.ticketTypes(EVENT_ID, 1)).sold).to.equal(2);
+        });
+
+        it("rejects a zero quantity, more than 100 tickets in all, and mismatched lists", async function () {
+            await openSale(200, 200);
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [1, 0]))
+                .to.be.revertedWith("Quantity must be between 1 and 100");
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [60, 41]))
+                .to.be.revertedWith("Quantity must be between 1 and 100");
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [ethers.MaxUint256, 1]))
+                .to.be.revertedWith("Quantity must be between 1 and 100");
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [1]))
+                .to.be.revertedWith("One quantity per ticket type");
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [], []))
+                .to.be.revertedWith("One quantity per ticket type");
+            await ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [60, 40]);
+        });
+
+        it("rejects a type that doesn't exist, a paused sale and an ended event", async function () {
+            await openSale();
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 2], [1, 1]))
+                .to.be.revertedWith("Ticket type does not exist");
+            await ticketNFT.connect(organizer).setSaleActive(EVENT_ID, false);
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [1, 1]))
+                .to.be.revertedWith("Sale is not active");
+            await ticketNFT.connect(organizer).setSaleActive(EVENT_ID, true);
+            await time.increaseTo(END_TIME);
+            await expect(ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [1, 1]))
+                .to.be.revertedWith("Event has ended");
+        });
+
+        it("only lets whitelisted buyers buy during presale", async function () {
+            await openSale();
+            await ticketNFT.connect(organizer).setPresaleActive(EVENT_ID, true);
+            await ticketNFT.connect(organizer).addToWhitelist(EVENT_ID, buyer.address);
+            await expect(ticketNFT.connect(buyer2).batchBuyTickets(EVENT_ID, [0, 1], [1, 1]))
+                .to.be.revertedWith("Address not whitelisted for presale");
+            await ticketNFT.connect(buyer).batchBuyTickets(EVENT_ID, [0, 1], [1, 1]);
+            expect(await ticketNFT.balanceOf(buyer.address)).to.equal(2);
+        });
+    });
+
     describe("Supply", function () {
         it("enforces each ticket type's own supply", async function () {
             await openSale(2, 1);

@@ -2,8 +2,8 @@ import { RollingNumber } from "@/components/motion/RollingNumber";
 import { Button } from "@/components/ui/button";
 
 interface MobileBuyBarProps {
-  tierName: string;
-  totalLabel: string; // "30.00 USDC", or "—" for a sold-out type
+  tierName: string; // what's in the order, e.g. "2 × General + 1 × VIP"
+  totalLabel: string; // "30.00 USDC", or "—" while the order is empty
   onReview: () => void; // scrolls to the order summary
 }
 

@@ -203,9 +203,29 @@ test.describe('keyboard only', () => {
     // A fresh page load, so the first Tab doesn't land while the page is still arriving
     await signIn(accounts.jordan);
     await page.goto(`/events/${event.apiId}`);
-    await expect(buyButton(page)).toBeEnabled();
+    const addGa = main(page).getByRole('button', { name: 'Add General Admission', exact: true });
+    await expect(addGa).toBeEnabled();
 
-    await tabTo(page, main(page).getByRole('button', { name: 'Increase general admission tickets' }));
+    const increaseGa = main(page).getByRole('button', { name: 'Increase general admission tickets' });
+    const decreaseGa = main(page).getByRole('button', { name: 'Decrease general admission tickets' });
+
+    // Add puts one in the order (#485) and the focus moves to the stepper that replaces it, so
+    // Enter again takes it to 2. Lowering it to 0 brings Add back, with the focus on it.
+    await tabTo(page, addGa);
+    await page.keyboard.press('Enter');
+    await expect(increaseGa).toBeFocused();
+    await expectFocusShows(page);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Tab');
+    await expect(decreaseGa).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect(addGa).toBeFocused();
+    await expectFocusShows(page);
+    await expect(summary(page).getByRole('button', { name: 'Add tickets to buy' })).toBeDisabled();
+
+    await page.keyboard.press('Enter');
+    await expect(increaseGa).toBeFocused();
     await page.keyboard.press('Enter');
     await tabTo(page, buyButton(page));
     await expect(buyButton(page)).toContainText('40.00 USDC');

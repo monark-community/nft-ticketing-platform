@@ -155,6 +155,7 @@ test.describe('wrong network', () => {
       name: 'the event page (buying tickets)',
       who: accounts.jordan,
       path: `/events/${GALA.apiId}`,
+      open: (page) => main(page).getByRole('button', { name: 'Add General Admission', exact: true }).click(), // an order to buy (#485)
       action: (page) => summary(page).getByRole('button', { name: /^Buy tickets/, disabled: false }),
       prompt: (page) => summary(page).getByText(/^Switch your wallet to .+ to buy tickets\.$/),
       switchButton: (page) => summary(page).getByRole('button', { name: 'Switch network' }),
@@ -284,7 +285,7 @@ const WALLET_DATA: WalletDataRow[] = [
     second: accounts.jordan,
     firstData: (page) => summaryRow(page, 'Wallet Limit').getByText('4 of 4', { exact: true }),
     marker: '4 of 4',
-    secondData: (page) => summaryRow(page, 'Wallet Limit').getByText('1 of 4', { exact: true }),
+    secondData: (page) => summaryRow(page, 'Wallet Limit').getByText('0 of 4', { exact: true }),
     signedOut: (page) => summaryRow(page, 'Wallet Limit').getByText('4 per wallet', { exact: true }),
   },
 ];
@@ -482,6 +483,7 @@ test.describe('outages', () => {
     const eventApi = await listenerBehind(page, `${API_URL}/api/events/${event.apiId}`);
     await signIn(buyer, { path: `/events/${event.apiId}` });
     await expect(left(100)).toBeVisible();
+    await main(page).getByRole('button', { name: 'Add General Admission', exact: true }).click();
     await buyButton(page).click();
     await expect(summary(page).getByRole('status').filter({ hasText: "You're going!" })).toBeVisible({ timeout: 60_000 });
     await expect(left(99)).toBeVisible(); // from the chain, right away

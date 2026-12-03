@@ -40,15 +40,19 @@ interface PurchasePanelProps {
 // Bottom of the order summary (#147, #149): the two step rows, then whichever Figma status frame
 // applies (Default, Approving, Buying, Still pending, Success, Failed, or a blocked state).
 export function PurchasePanel(props: PurchasePanelProps) {
-  const { steps, state } = props;
+  const { steps, state, quantity } = props;
+  // With nothing in the order there's no total, so "Approve USDC" would read as done (#485)
+  const showSteps = quantity > 0 || state.phase !== "idle";
 
   return (
     <div className="flex flex-col gap-4 pt-4">
-      <ol className="flex flex-col gap-4" aria-label="Purchase steps">
-        {steps.map((step, index) => (
-          <StepRow key={step.label} step={index + 1} label={step.label} status={step.status} linkToNext={index < steps.length - 1} />
-        ))}
-      </ol>
+      {showSteps && (
+        <ol className="flex flex-col gap-4" aria-label="Purchase steps">
+          {steps.map((step, index) => (
+            <StepRow key={step.label} step={index + 1} label={step.label} status={step.status} linkToNext={index < steps.length - 1} />
+          ))}
+        </ol>
+      )}
 
       {state.phase === "success" ? <SuccessPanel {...props} /> : <Actions {...props} />}
     </div>
@@ -139,6 +143,13 @@ function Actions({
         <RotateCw aria-hidden="true" /> Try again
       </Button>
     );
+  } else if (block?.reason === "emptyOrder") {
+    // Nothing added yet (#485): the button says what to do instead of an alert
+    button = (
+      <Button size="lg" className="w-full" disabled>
+        Add tickets to buy
+      </Button>
+    );
   } else {
     const soldOut = block?.reason === "soldOut";
     button = (
@@ -196,7 +207,7 @@ function Actions({
       )}
 
       {/* Blocked states. Hidden while busy so they don't flash when balances refresh mid-purchase. */}
-      {!isBusy && block && blockMessage && (
+      {!isBusy && block && blockMessage && block.reason !== "emptyOrder" && (
         <Alert
           tone={blockMessage.tone}
           title={blockMessage.title}

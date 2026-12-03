@@ -8,25 +8,32 @@ import { APPROVE_STEP_LABEL, BUY_STEP_LABEL, getPurchaseSteps } from "@/lib/purc
 import { IDLE_TX_STATE, type TxStep } from "@/lib/transactions/types";
 import { useTransaction } from "./useTransaction";
 
-interface Options {
-  contractEventId: bigint | null;
+// One ticket type in the order (#485)
+export interface PurchaseLine {
   typeId: number;
   quantity: number;
   unitPrice: bigint; // USDC's smallest unit
+}
+
+interface Options {
+  contractEventId: bigint | null;
+  lines: PurchaseLine[];
   usdcAddress: Address | undefined;
   allowance: bigint; // USDC the contract may already take from this wallet
   onSettled?: () => Promise<unknown> | void; // refresh supply and balances after a run
 }
 
-// Buys tickets (#147): approve USDC if the current allowance is too low, then buyTickets().
+// Buys tickets (#147): approve USDC if the current allowance is too low, then buyTickets() for one
+// type, or batchBuyTickets() for several in one purchase (#485).
 // Uses the shared transaction runner (#101), so each step is simulated before the wallet opens,
 // a double click can't buy twice, and a slow transaction shows as "still pending".
-export function usePurchaseTickets({ contractEventId, typeId, quantity, unitPrice, usdcAddress, allowance, onSettled }: Options) {
+export function usePurchaseTickets({ contractEventId, lines, usdcAddress, allowance, onSettled }: Options) {
   const tx = useTransaction({ getErrorMessage: getPurchaseErrorMessage });
   // How many tickets the last successful run bought, for the success message
   const [purchased, setPurchased] = useState(0);
 
-  const total = unitPrice * BigInt(quantity);
+  const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const total = lines.reduce((sum, line) => sum + line.unitPrice * BigInt(line.quantity), BigInt(0));
   const approvalNeeded = allowance < total;
 
   async function buy(): Promise<boolean> {
@@ -42,12 +49,20 @@ export function usePurchaseTickets({ contractEventId, typeId, quantity, unitPric
     }
     steps.push({
       label: BUY_STEP_LABEL,
-      request: {
-        address: TICKET_NFT_ADDRESS,
-        abi: ticketNftAbi,
-        functionName: "buyTickets",
-        args: [contractEventId, BigInt(typeId), BigInt(quantity)],
-      },
+      request:
+        lines.length === 1
+          ? {
+              address: TICKET_NFT_ADDRESS,
+              abi: ticketNftAbi,
+              functionName: "buyTickets",
+              args: [contractEventId, BigInt(lines[0].typeId), BigInt(lines[0].quantity)],
+            }
+          : {
+              address: TICKET_NFT_ADDRESS,
+              abi: ticketNftAbi,
+              functionName: "batchBuyTickets",
+              args: [contractEventId, lines.map((line) => BigInt(line.typeId)), lines.map((line) => BigInt(line.quantity))],
+            },
     });
 
     const outcome = await tx.run(steps);

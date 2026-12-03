@@ -259,40 +259,21 @@ contract TicketNFT is
     function buyTickets(uint256 eventId, uint256 typeId, uint256 quantity)
         public nonReentrant returns (uint256 firstTokenId)
     {
-        EventConfig storage config = eventConfigs[eventId];
-        require(config.active, "Sale is not active");
-        require(block.timestamp < config.endTime, "Event has ended");
-        require(typeId < config.ticketTypeCount, "Ticket type does not exist");
-        require(quantity > 0 && quantity <= 100, "Quantity must be between 1 and 100");
+        uint256[] memory typeIds = new uint256[](1);
+        uint256[] memory quantities = new uint256[](1);
+        typeIds[0] = typeId;
+        quantities[0] = quantity;
+        return _buyTickets(eventId, typeIds, quantities);
+    }
 
-        TicketType storage ticketType = ticketTypes[eventId][typeId];
-        require(ticketType.sold + ticketType.issued + quantity <= ticketType.maxSupply, "Not enough tickets left");
-        if (presaleActive[eventId]) {
-            require(_whitelist[eventId][msg.sender], "Address not whitelisted for presale");
-        }
-        if (config.perWalletLimit > 0) {
-            require(
-                eventTicketsHeld[eventId][msg.sender] + quantity <= config.perWalletLimit,
-                "Per-wallet limit reached"
-            );
-        }
-
-        uint256 total = ticketType.price * quantity;
-
-        // Effects before interactions
-        ticketType.sold += quantity;
-        config.sold += quantity;
-        eventRevenue[eventId] += total;
-
-        if (total > 0) {
-            IERC20(usdcToken).safeTransferFrom(msg.sender, address(this), total);
-        }
-
-        firstTokenId = tokenIdCounter;
-        for (uint256 i = 0; i < quantity; i++) {
-            uint256 tokenId = _mintTicket(msg.sender, eventId, typeId, ticketType.price, ticketType.metadataURI);
-            emit TicketPurchased(tokenId, eventId, typeId, msg.sender, ticketType.price);
-        }
+    /// @notice Buys tickets of several types of one event in one purchase, e.g. 2 General and 1 VIP:
+    /// `quantities[i]` tickets of type `typeIds[i]`. Pulls the order's total in USDC once (approve
+    /// first) and mints the tickets in that order. At most 100 tickets per purchase, and the
+    /// per-wallet limit counts them all together. Returns the first token ID.
+    function batchBuyTickets(uint256 eventId, uint256[] memory typeIds, uint256[] memory quantities)
+        public nonReentrant returns (uint256 firstTokenId)
+    {
+        return _buyTickets(eventId, typeIds, quantities);
     }
 
     /// @notice Issues free tickets of a type (e.g. comps, VIP passes). Counts toward the type's supply,
@@ -500,6 +481,57 @@ contract TicketNFT is
     function _validateRoyaltyAndCap(uint256 royaltyBps, uint256 resaleCapBps) internal pure {
         require(royaltyBps <= 10000, "Royalty cannot exceed 100%");
         require(resaleCapBps == 0 || resaleCapBps >= 10000, "Resale cap must be 0 or at least 100% of face value");
+    }
+
+    /// @dev One purchase of one or more ticket types: every check and count first, then one USDC
+    /// transfer for the whole order, then the mints
+    function _buyTickets(uint256 eventId, uint256[] memory typeIds, uint256[] memory quantities)
+        internal returns (uint256 firstTokenId)
+    {
+        require(typeIds.length > 0 && typeIds.length == quantities.length, "One quantity per ticket type");
+        EventConfig storage config = eventConfigs[eventId];
+        require(config.active, "Sale is not active");
+        require(block.timestamp < config.endTime, "Event has ended");
+
+        uint256 count;
+        uint256 total;
+        for (uint256 i = 0; i < typeIds.length; i++) {
+            require(typeIds[i] < config.ticketTypeCount, "Ticket type does not exist");
+            // count never goes over 100, so 100 - count can't underflow
+            require(quantities[i] > 0 && quantities[i] <= 100 - count, "Quantity must be between 1 and 100");
+            TicketType storage ticketType = ticketTypes[eventId][typeIds[i]];
+            require(ticketType.sold + ticketType.issued + quantities[i] <= ticketType.maxSupply, "Not enough tickets left");
+
+            // Effects before interactions. A type listed twice is counted against its supply twice.
+            ticketType.sold += quantities[i];
+            count += quantities[i];
+            total += ticketType.price * quantities[i];
+        }
+        if (presaleActive[eventId]) {
+            require(_whitelist[eventId][msg.sender], "Address not whitelisted for presale");
+        }
+        if (config.perWalletLimit > 0) {
+            require(
+                eventTicketsHeld[eventId][msg.sender] + count <= config.perWalletLimit,
+                "Per-wallet limit reached"
+            );
+        }
+
+        config.sold += count;
+        eventRevenue[eventId] += total;
+
+        if (total > 0) {
+            IERC20(usdcToken).safeTransferFrom(msg.sender, address(this), total);
+        }
+
+        firstTokenId = tokenIdCounter;
+        for (uint256 i = 0; i < typeIds.length; i++) {
+            TicketType storage ticketType = ticketTypes[eventId][typeIds[i]];
+            for (uint256 j = 0; j < quantities[i]; j++) {
+                uint256 tokenId = _mintTicket(msg.sender, eventId, typeIds[i], ticketType.price, ticketType.metadataURI);
+                emit TicketPurchased(tokenId, eventId, typeIds[i], msg.sender, ticketType.price);
+            }
+        }
     }
 
     /// @dev The only mint path: every ticket belongs to an event and a ticket type.
