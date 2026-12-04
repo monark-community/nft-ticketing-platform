@@ -131,8 +131,8 @@ works in every browser, iPhones included.
 
 5. Deploy from `dev` first. After the release, switch the production branch to `main` in
    **Settings → Git**.
-6. In [WalletConnect Cloud](https://cloud.walletconnect.com), open the project and add the Vercel
-   domain (and `http://localhost:3000` for local development) to the allowed domains.
+6. In [Reown](https://dashboard.reown.com) (formerly WalletConnect Cloud), open the project and add
+   the Vercel domain (and `http://localhost:3000` for local development) to the allowed domains.
 
 ## 3. Secrets
 
@@ -169,7 +169,7 @@ These require account access and are not done by the repository:
       `addresses.json`.
 - [ ] Create the Vercel project with root directory `services/web`.
 - [ ] Add all web environment variables and set `NEXT_PUBLIC_API_URL` to the Vercel origin.
-- [ ] Add the Vercel domain to the WalletConnect project's allowed domains.
+- [ ] Add the Vercel domain to the Reown project's allowed domains.
 - [ ] Deploy `dev` now; switch both hosts to `main` after the release.
 - [ ] Run the verification checklist above.
 
@@ -188,4 +188,4 @@ These require account access and are not done by the repository:
 | Render `/db-health` fails | Wrong `DATABASE_URL`, or the database and API are in different regions. | Use the **Internal Database URL** from the Render database in the same region, and let the start command run the migrations. |
 | The first request after a while times out | The free web service was asleep. | Open the app a few minutes before the demo; the free tier takes about a minute to wake. |
 | Event covers don't load | `NEXT_PUBLIC_IPFS_GATEWAY` is missing or wrong. | Use the dedicated Pinata gateway (`https://<your_gateway>.mypinata.cloud`, no trailing slash) and redeploy. |
-| WalletConnect fails on the deployed app | The Vercel domain is not in the WalletConnect project's allowed domains. | Add it in WalletConnect Cloud, under the project's allowed domains. |
+| WalletConnect fails on the deployed app | The Vercel domain is not in the Reown project's allowed domains. | Add it in [Reown](https://dashboard.reown.com), under the project's allowed domains. |
