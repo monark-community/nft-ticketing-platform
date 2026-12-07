@@ -102,16 +102,16 @@ describe("loading a list's pages again (#363)", () => {
   const page = (ids: string[], total: number) => ({ events: ids.map((id) => ev(id)), total, page: 1, limit: ids.length });
 
   it("asks for one page as before", () => {
-    expect(reloadPaths(NO_EVENT_FILTERS, 9)).toEqual(["/api/events?page=1&limit=9"]);
+    expect(reloadPaths(NO_EVENT_FILTERS, 9)).toEqual(["/api/events?page=1&limit=9&hide_sales_ended=true"]);
   });
 
   it("asks for several pages in one request, up to the API's limit", () => {
-    expect(reloadPaths({ q: "jazz", category: "" }, 27)).toEqual(["/api/events?page=1&limit=27&q=jazz"]);
-    expect(reloadPaths(NO_EVENT_FILTERS, EVENTS_LIMIT_MAX)).toEqual([`/api/events?page=1&limit=${EVENTS_LIMIT_MAX}`]);
+    expect(reloadPaths({ q: "jazz", category: "" }, 27)).toEqual(["/api/events?page=1&limit=27&hide_sales_ended=true&q=jazz"]);
+    expect(reloadPaths(NO_EVENT_FILTERS, EVENTS_LIMIT_MAX)).toEqual([`/api/events?page=1&limit=${EVENTS_LIMIT_MAX}&hide_sales_ended=true`]);
   });
 
   it("splits a longer list into requests of the API's limit", () => {
-    expect(reloadPaths(NO_EVENT_FILTERS, 54)).toEqual(["/api/events?page=1&limit=50", "/api/events?page=2&limit=50"]);
+    expect(reloadPaths(NO_EVENT_FILTERS, 54)).toEqual(["/api/events?page=1&limit=50&hide_sales_ended=true", "/api/events?page=2&limit=50&hide_sales_ended=true"]);
   });
 
   it("joins the answers in order, keeps the count asked for and the first total", () => {
@@ -134,10 +134,17 @@ describe("event filters (#320)", () => {
   });
 
   it("builds the API path with only the filters that are set", () => {
-    expect(eventsPath(NO_EVENT_FILTERS, 1, 9)).toBe("/api/events?page=1&limit=9");
-    expect(eventsPath({ q: "  ottawa jazz ", category: "" }, 2, 9)).toBe("/api/events?page=2&limit=9&q=ottawa+jazz");
-    expect(eventsPath({ q: "", category: "Theater & Arts" }, 1, 6)).toBe("/api/events?page=1&limit=6&category=Theater+%26+Arts");
-    expect(eventsPath({ q: "50% off?", category: "Web3 & Tech" }, 1, 9)).toBe("/api/events?page=1&limit=9&q=50%25+off%3F&category=Web3+%26+Tech");
+    expect(eventsPath(NO_EVENT_FILTERS, 1, 9)).toBe("/api/events?page=1&limit=9&hide_sales_ended=true");
+    expect(eventsPath({ q: "  ottawa jazz ", category: "" }, 2, 9)).toBe("/api/events?page=2&limit=9&hide_sales_ended=true&q=ottawa+jazz");
+    expect(eventsPath({ q: "", category: "Theater & Arts" }, 1, 6)).toBe("/api/events?page=1&limit=6&hide_sales_ended=true&category=Theater+%26+Arts");
+    expect(eventsPath({ q: "50% off?", category: "Web3 & Tech" }, 1, 9)).toBe("/api/events?page=1&limit=9&hide_sales_ended=true&q=50%25+off%3F&category=Web3+%26+Tech");
+  });
+
+  // Events whose sales have ended leave the Events page, every page of it, and its reloads
+  it("asks the API to leave out events whose sales have ended", () => {
+    for (const path of [eventsPath(NO_EVENT_FILTERS, 3, 9), ...reloadPaths({ q: "jazz", category: "Concerts" }, 120)]) {
+      expect(new URL(path, "http://x").searchParams.get("hide_sales_ended")).toBe("true");
+    }
   });
 
   it("uses the first four categories as quick-select chips", () => {

@@ -31,6 +31,8 @@ export async function getEvents(req: Request, res: Response): Promise<void> {
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 20));
   // Upcoming and in-progress events only, unless ?include_past=true (#310)
   const includePast = req.query.include_past === 'true';
+  // The Events page also leaves out events whose ticket sales have ended
+  const hideSalesEnded = req.query.hide_sales_ended === 'true';
 
   // Search and category (#320)
   const q = optionalString(req.query.q);
@@ -45,7 +47,7 @@ export async function getEvents(req: Request, res: Response): Promise<void> {
   }
 
   try {
-    const result = await listEvents(page, limit, includePast, { q: q.value, category: category.value });
+    const result = await listEvents(page, limit, includePast, { q: q.value, category: category.value, hideSalesEnded });
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch events' });

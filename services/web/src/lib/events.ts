@@ -121,9 +121,10 @@ export function filtersToQuery(filters: EventFilters) {
   return query ? `?${query}` : "";
 }
 
-// GET /api/events with paging and the filters that are set
+// GET /api/events with paging and the filters that are set. The Events page only lists events
+// whose ticket sales haven't ended; the scanner asks without it, since doors open after sales end.
 export function eventsPath(filters: EventFilters, page: number, limit: number) {
-  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const params = new URLSearchParams({ page: String(page), limit: String(limit), hide_sales_ended: "true" });
   const q = filters.q.trim();
   if (q) params.set("q", q);
   if (filters.category) params.set("category", filters.category);

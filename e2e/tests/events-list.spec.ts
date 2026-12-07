@@ -130,9 +130,9 @@ test.beforeEach(async ({}, testInfo) => {
 
 const eventId = async (title: string) => (await added!.ids)[title];
 
-// What the API lists for a search and category, in order
+// What the API lists for a search and category, in order, asked like the page asks (hide_sales_ended)
 async function apiTitles({ q = '', category = '' } = {}) {
-  const params = new URLSearchParams({ page: '1', limit: '50' });
+  const params = new URLSearchParams({ page: '1', limit: '50', hide_sales_ended: 'true' });
   if (q) params.set('q', q);
   if (category) params.set('category', category);
   const result = await apiGet<ApiEvents>(`/api/events?${params}`);
@@ -617,7 +617,7 @@ test.describe('"Want to host an event?" banner (#320)', () => {
 test.describe('event cards', () => {
   test('every card links to its own event', async ({ page }) => {
     await showAll(page);
-    const listed = (await apiGet<ApiEvents>('/api/events?limit=50')).events;
+    const listed = (await apiGet<ApiEvents>('/api/events?limit=50&hide_sales_ended=true')).events;
 
     for (const event of listed) {
       await expect(card(page, event.title), event.title).toHaveAttribute('href', `/events/${event.id}`);

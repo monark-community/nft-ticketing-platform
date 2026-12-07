@@ -122,6 +122,67 @@ describe('event status rules', () => {
     });
   });
 
+  // The Events page asks for hide_sales_ended=true; the scanner doesn't, so doors still find the event
+  describe('hide_sales_ended', () => {
+    const HOUR = 60 * 60 * 1000;
+    const ago = (h: number) => new Date(Date.now() - h * HOUR);
+    const fromNow = (h: number) => new Date(Date.now() + h * HOUR);
+    const ids = (res: request.Response) => res.body.events.map((e: { id: string }) => e.id).sort();
+    let n = 300n;
+    // sale_active stays false (the default): paused events stay listed while their sales end is ahead
+    const published = (data: { start_date: Date; end_date?: Date | null; sales_end_at?: Date; title?: string; category?: string }) =>
+      createEvent(organizer.wallet_address, { status: 'PUBLISHED', contract_event_id: n++, ...data });
+
+    it('leaves out events whose sales have ended, from the list and the total', async () => {
+      const salesOpen = await published({ start_date: fromNow(48), sales_end_at: fromNow(24) });
+      const salesEnded = await published({ start_date: fromNow(48), sales_end_at: ago(1) });
+
+      const res = await request(app).get('/api/events').query({ hide_sales_ended: 'true' });
+      expect(res.status).toBe(200);
+      expect(res.body.total).toBe(1);
+      expect(ids(res)).toEqual([salesOpen.id]);
+
+      // Without it (the scanner), both are listed until the events end
+      const all = await request(app).get('/api/events');
+      expect(all.body.total).toBe(2);
+      expect(ids(all)).toEqual([salesOpen.id, salesEnded.id].sort());
+    });
+
+    it('keeps an event that has started while its sales are still open', async () => {
+      const sellingAtTheDoor = await published({ start_date: ago(1), end_date: fromNow(3), sales_end_at: fromNow(2) });
+      await published({ start_date: ago(1), end_date: fromNow(3), sales_end_at: ago(1) });
+
+      const res = await request(app).get('/api/events').query({ hide_sales_ended: 'true' });
+      expect(ids(res)).toEqual([sellingAtTheDoor.id]);
+    });
+
+    it('falls back to the end-of-event rule while the sales end is not saved', async () => {
+      const notSynced = await published({ start_date: fromNow(24) });
+      await published({ start_date: ago(5), end_date: ago(1) });
+
+      const res = await request(app).get('/api/events').query({ hide_sales_ended: 'true' });
+      expect(res.body.total).toBe(1);
+      expect(ids(res)).toEqual([notSynced.id]);
+    });
+
+    it('works with the search and the category', async () => {
+      const open = await published({ title: 'Ottawa Jazz Night', category: 'Concerts', start_date: fromNow(48), sales_end_at: fromNow(24) });
+      await published({ title: 'Ottawa Jazz Brunch', category: 'Concerts', start_date: fromNow(48), sales_end_at: ago(1) });
+      await published({ title: 'Ottawa Jazz Lecture', category: 'Theater & Arts', start_date: fromNow(48), sales_end_at: fromNow(24) });
+
+      const res = await request(app).get('/api/events').query({ hide_sales_ended: 'true', q: 'ottawa jazz', category: 'Concerts' });
+      expect(res.body.total).toBe(1);
+      expect(ids(res)).toEqual([open.id]);
+    });
+
+    it('ignores any value other than true', async () => {
+      await published({ start_date: fromNow(48), sales_end_at: ago(1) });
+
+      const res = await request(app).get('/api/events').query({ hide_sales_ended: 'yes' });
+      expect(res.body.total).toBe(1);
+    });
+  });
+
   // #320
   describe('search and category', () => {
     const titles = (res: request.Response) => res.body.events.map((e: { title: string }) => e.title);
