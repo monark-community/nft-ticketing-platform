@@ -78,7 +78,7 @@ async function openGalaQr(page: Page, signIn: (who: 'attendee', options: { path:
 // Figma's "Upcoming events" row under both empty screens (#458): the next three events on sale, as
 // the Events page lists them first, and "Explore all" to the Events page
 async function expectUpcomingEvents(page: Page) {
-  const { events } = await apiGet<{ events: Array<{ title: string }> }>('/api/events?page=1&limit=3');
+  const { events } = await apiGet<{ events: Array<{ title: string }> }>('/api/events?page=1&limit=3&hide_sales_ended=true');
   expect(events.length).toBeGreaterThan(0);
   const upcoming = page.getByRole('region', { name: 'Upcoming events' });
   await expect(upcoming.getByRole('listitem')).toHaveCount(events.length);

@@ -14,6 +14,13 @@ export function notEndedFilter(now: Date = new Date()) {
   };
 }
 
+// Ticket sales stop at the contract's endTime, saved as sales_end_at, which defaults to the event's
+// start. An event whose sales end isn't saved yet is kept: the end-of-event rule decides for it.
+// "Later than now", like the contract, which sells while block.timestamp < endTime.
+export function salesNotEndedFilter(now: Date = new Date()) {
+  return { OR: [{ sales_end_at: { gt: now } }, { sales_end_at: null }] };
+}
+
 // LIKE treats % and _ as wildcards, and Prisma passes them through, so a search for "50%" or
 // "rock_n_roll" must escape them to match those characters only
 function escapeLike(text: string) {
@@ -23,6 +30,9 @@ function escapeLike(text: string) {
 export interface EventFilters {
   q?: string; // searched in the title and the location (venue and city are one free-text field)
   category?: string;
+  // Leaves out events whose ticket sales have ended, for the Events page. The scanner keeps
+  // them, because doors open after sales end.
+  hideSalesEnded?: boolean;
 }
 
 // Published events, upcoming and in progress by default (#283).
@@ -35,6 +45,7 @@ export async function listEvents(page: number, limit: number, includePast = fals
   // The date rule and the search are each an OR of their own, so they go in an AND
   const and: Prisma.EventWhereInput[] = [];
   if (!includePast) and.push(notEndedFilter());
+  if (filters.hideSalesEnded) and.push(salesNotEndedFilter());
   if (search) {
     and.push({
       OR: [
