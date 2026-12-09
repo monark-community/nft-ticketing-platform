@@ -2,7 +2,9 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import swaggerUi from 'swagger-ui-express';
 import routes from './routes';
+import { openApiSpec } from './docs/openapi';
 import logger from './lib/logger';
 import { prisma } from './lib/prisma';
 import { trustProxySetting } from './lib/trustProxy';
@@ -55,6 +57,12 @@ app.get('/db-health', async (_req, res) => {
     });
   }
 });
+
+// API documentation: the OpenAPI description, and Swagger UI to browse and try it
+app.get('/api/openapi.json', (_req, res) => {
+  res.json(openApiSpec);
+});
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec, { customSiteTitle: 'NFTokenPass API' }));
 
 // All API routes
 app.use('/api', routes);
