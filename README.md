@@ -310,7 +310,7 @@ checklist and the remaining manual steps.
 
 - Docker setup and deployment guide: [DOCKER.md](./DOCKER.md)
 - Smart contracts: [packages/contracts/README.md](./packages/contracts/README.md)
-- Additional docs: [docs/README.md](./docs/README.md)
+- Design documents, diagrams and handoff links (contracts on Sepolia, test accounts, seed data): [docs/README.md](./docs/README.md)
 
 
 ## Contribution
