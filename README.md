@@ -127,6 +127,7 @@ The easiest way to run the NFTokenPass platform is using Docker and Docker Compo
 4. **Access the application:**
    - **Web Frontend:** http://localhost:3000
    - **API Server:** http://localhost:3001 (health check: `/health`, database check: `/db-health`)
+   - **API documentation:** http://localhost:3001/api/docs (Swagger UI; the raw OpenAPI description is at `/api/openapi.json`)
    - **Database:** localhost:5432 (PostgreSQL)
 
 #### Common Docker Commands
