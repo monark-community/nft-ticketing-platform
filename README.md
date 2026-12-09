@@ -127,6 +127,7 @@ The easiest way to run the NFTokenPass platform is using Docker and Docker Compo
 4. **Access the application:**
    - **Web Frontend:** http://localhost:3000
    - **API Server:** http://localhost:3001 (health check: `/health`, database check: `/db-health`)
+   - **API documentation:** http://localhost:3001/api/docs (Swagger UI; the raw OpenAPI description is at `/api/openapi.json`)
    - **Database:** localhost:5432 (PostgreSQL)
 
 #### Common Docker Commands
@@ -309,7 +310,7 @@ checklist and the remaining manual steps.
 
 - Docker setup and deployment guide: [DOCKER.md](./DOCKER.md)
 - Smart contracts: [packages/contracts/README.md](./packages/contracts/README.md)
-- Additional docs: [docs/README.md](./docs/README.md)
+- Design documents, diagrams and handoff links (contracts on Sepolia, test accounts, seed data): [docs/README.md](./docs/README.md)
 
 
 ## Contribution
