@@ -76,6 +76,7 @@ nft-ticketing-platform/
 │           ├── contracts/        # Contract ABI and addresses (exported by the deploy script)
 │           ├── hooks/            # React hooks
 │           └── lib/              # Wallet setup, helpers
+├── e2e/                          # End-to-end tests (Playwright), see e2e/README.md
 ├── docker-compose.yml            # Local Docker setup (api + web + db)
 └── DOCKER.md                     # Docker usage and deployment guide
 ```
@@ -113,8 +114,9 @@ The easiest way to run the NFTokenPass platform is using Docker and Docker Compo
    Then create `services/web/.env.local` containing:
 ```
    NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=<your_project_id>
+   NEXT_PUBLIC_IPFS_GATEWAY=https://<your_gateway>.mypinata.cloud
 ```
-   Without it, the web app returns a 500 error.
+   Without the WalletConnect project ID, the web app returns a 500 error. The gateway is our Pinata dedicated gateway (Pinata > Gateways, no slash at the end); without it, event covers load from the public gateway, which may not serve them.
 
 3. **Build and start the services:**
 ```bash
@@ -180,6 +182,17 @@ All services use environment variables for configuration:
 - **Docker-specific:** See [.env.docker.example](./.env.docker.example)
 - **API service:** See [services/api/.env.example](./services/api/.env.example)
 - **Web service:** See [services/web/.env.example](./services/web/.env.example)
+- **Hosted web app (#206):** set `NEXT_PUBLIC_TICKET_NFT_ADDRESS` (the TicketNFT proxy's address) and `NEXT_PUBLIC_TICKET_NFT_CHAIN_ID` (`11155111` for Sepolia) in the host's settings. Without them the app uses `services/web/src/contracts/addresses.json`, which `dev:fresh` and the tests write for the local chain, so that file is never committed with Sepolia's values.
+
+#### Admin account
+
+Set `ADMIN_WALLET` in `services/api/.env` to the wallet that should be the platform admin. On startup the API creates that user or promotes the existing account to `ADMIN`. There is no API that accepts a role from the client. Docker mounts that folder into the API container, so it reads the same file; the value does not need to be in the root `.env`.
+
+The same wallet must also hold `DEFAULT_ADMIN_ROLE` on the TicketNFT contract (the deployer holds it by default) so it can call `grantRole(ORGANIZER_ROLE)` from its own wallet. The backend never holds a private key.
+
+Changing `ADMIN_WALLET` promotes the new wallet but does not demote the previous one; demote the old account manually in the database if needed.
+
+The admin promote/revoke endpoints check `hasRole()` through `RPC_URL` before updating the database, so `RPC_URL` and `CONTRACT_ADDRESS` must be set. The listener only sees role events while the API is running: a grant or revoke made while it was down is picked up by the admin endpoint call or needs a backfill (#119).
 
 #### Troubleshooting
 
@@ -237,7 +250,7 @@ npm run dev                   # needs services/web/.env.local (see above)
 | `npm run db:generate` | Generate the Prisma client |
 | `npm run db:migrate` | Create and apply a migration (development) |
 | `npm run db:migrate:deploy` | Apply existing migrations |
-| `npm run db:seed` | Seed the database |
+| `npm run db:seed` | Seed local test users and events (pairs with the on-chain seed, see the [contracts README](./packages/contracts/README.md#local-test-data)) |
 | `npm run db:studio` | Open Prisma Studio |
 
 **Web** (`services/web`)
@@ -248,9 +261,19 @@ npm run dev                   # needs services/web/.env.local (see above)
 | `npm run build` / `npm start` | Build and run the production app |
 | `npm run lint` | Run ESLint |
 
+**End-to-end tests** (`e2e`, see the [e2e README](./e2e/README.md))
+
+| Command | Description |
+|---------|-------------|
+| `npm test` | Start the whole app on a fresh local chain and run every end-to-end test |
+| `npm run stack` | Start the app for the tests and keep it running, so test runs reuse it |
+
 ## Deployment
 
-Coming soon
+The client demo runs the web app on Vercel and the API + PostgreSQL on Render. The web app proxies
+`/api/*` to the API so sign-in stays same-origin and works in every browser. See
+[DEPLOYMENT.md](./DEPLOYMENT.md) for the host settings, environment variables, verification
+checklist and the remaining manual steps.
 
 ## Architecture & Risks
 ### Expected Architecture

@@ -1,18 +1,34 @@
-import { NetworkGuard } from "@/components/NetworkWarning";
+import { DotField } from "@/components/motion/DotField";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 import { WalletProvider } from "@/lib/wallet-provider";
+import { AuthProvider } from "@/lib/auth-provider";
 import "@rainbow-me/rainbowkit/styles.css";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// Fonts from the design system (#225): UI text, headings, and prices/addresses/tags.
+// The files are in src/fonts with their OFL licenses (Fontsource 5.3.0, latin, variable weight), so
+// the build never downloads them from Google (#392). Weight ranges match what Google served before.
+const jakarta = localFont({
+  src: "../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-wght-normal.woff2",
+  weight: "200 800",
+  variable: "--font-jakarta",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const playfair = localFont({
+  src: "../fonts/playfair-display/playfair-display-latin-wght-normal.woff2",
+  weight: "500 700",
+  variable: "--font-playfair",
+  adjustFontFallback: "Times New Roman",
+});
+
+const jetbrainsMono = localFont({
+  src: "../fonts/jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2",
+  weight: "400 700",
+  variable: "--font-jetbrains-mono",
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "Menlo", "Consolas", "monospace"],
 });
 
 export const metadata: Metadata = {
@@ -26,11 +42,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+    // The font variables go on <html>: that's where the base font and the type-* styles read them
+    <html lang="en" className={`dark ${jakarta.variable} ${playfair.variable} ${jetbrainsMono.variable}`}>
+      <body>
+  {/* The live dot grid behind every page (#362) */}
+  <DotField />
   <WalletProvider>
-    <NetworkGuard />
-    {children}
+    <AuthProvider>
+      <MotionProvider>
+        {children}
+      </MotionProvider>
+    </AuthProvider>
   </WalletProvider>
 </body>
     </html>

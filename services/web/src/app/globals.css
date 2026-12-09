@@ -4,77 +4,89 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* NFTokenPass design system (#225). Source of truth: the "Design System" page in Figma.
+   Dark theme only, so the tokens live in :root and <html> has the "dark" class. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  color-scheme: dark;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* Fonts. The type-* styles below read these; @theme inline doesn't output them as variables.
+     --font-jakarta, --font-playfair and --font-jetbrains-mono come from next/font in layout.tsx */
+  --font-sans: var(--font-jakarta);
+  --font-serif: var(--font-playfair);
+  --font-mono: var(--font-jetbrains-mono);
+
+  /* Backgrounds */
+  --background: #0d0e10;
+  --card: #1b1c1e;
+  --card-foreground: #e3e2e5;
+  --popover: #1f2022;
+  --popover-foreground: #e3e2e5;
+  --muted: #292a2c;
+  --secondary: #292a2c;
+  --accent: #292a2c;
+
+  /* Text */
+  --foreground: #e3e2e5;
+  --secondary-foreground: #d0c5af;
+  --muted-foreground: #99907c;
+  --accent-foreground: #e3e2e5;
+
+  /* Primary (orange). Near-black text on it: 6.9:1. As text on the background: 6.9:1 */
+  --primary: #f97316;
+  --primary-foreground: #0d0e10;
+  --primary-soft: #fb923c;
+  --primary-tint: rgb(249 115 22 / 10%);
+
+  /* Borders */
+  --border: rgb(77 70 53 / 30%);
+  --input: rgb(77 70 53 / 50%);
+  --border-accent: rgb(249 115 22 / 35%);
+  --ring: #f97316;
+
+  /* Status */
+  --destructive: #ffb4ab;
+  --destructive-bg: rgb(147 0 10 / 40%);
+  --success: #8bd8a4;
+  --success-bg: #0f3d22;
+
+  /* Disabled controls are grey, never faded orange */
+  --disabled: #292a2c;
+  --disabled-foreground: #6e6f73;
+
+  /* Charts (organizer dashboard): orange first, then neutrals */
+  --chart-1: #f97316;
+  --chart-2: #fb923c;
+  --chart-3: #d0c5af;
+  --chart-4: #99907c;
+  --chart-5: #4d4635;
+
+  --sidebar: #1b1c1e;
+  --sidebar-foreground: #e3e2e5;
+  --sidebar-primary: #f97316;
+  --sidebar-primary-foreground: #0d0e10;
+  --sidebar-accent: #292a2c;
+  --sidebar-accent-foreground: #e3e2e5;
+  --sidebar-border: rgb(77 70 53 / 30%);
+  --sidebar-ring: #f97316;
+
+  /* Motion (#316): hover and press use fast, things arriving base to slow. Same values in lib/motion.ts */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 300ms;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta);
+  --font-serif: var(--font-playfair);
+  --font-mono: var(--font-jetbrains-mono);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-tint: var(--primary-tint);
+  --color-border-accent: var(--border-accent);
+  --color-destructive-bg: var(--destructive-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -106,13 +118,18 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Radius scale from Figma: badges xs, buttons and inputs sm, panels md, cards lg */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 32px;
+  /* Motion easings (#316): "arrive" for things coming in, "snap" (small overshoot) for punches and stamps */
+  --ease-arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-snap: cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 @layer base {
@@ -121,9 +138,792 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-geist-sans), sans-serif;
+    /* Scrollbars inside the app are orange (#456): every scroll area inherits this. The page's own
+       scrollbar takes the root element's value instead, so it stays the browser's. */
+    scrollbar-color: var(--primary) transparent;
   }
   html {
     @apply font-sans;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Text styles from the Figma Design System page (#290).
+   Named type-* (not text-*) so tailwind-merge doesn't treat them as colors.
+   --------------------------------------------------------------------------- */
+@utility type-display-xl { font-family: var(--font-serif); font-weight: 700; font-size: 3.5rem; line-height: 4rem; letter-spacing: -0.025em; }
+@utility type-heading-lg { font-family: var(--font-serif); font-weight: 600; font-size: 2rem; line-height: 2.5rem; letter-spacing: -0.01em; }
+@utility type-heading-md { font-family: var(--font-serif); font-weight: 600; font-size: 1.5rem; line-height: 2rem; }
+@utility type-heading-sm { font-family: var(--font-serif); font-weight: 600; font-size: 1.25rem; line-height: 1.75rem; }
+@utility type-title-lg { font-family: var(--font-sans); font-weight: 600; font-size: 1.125rem; line-height: 1.625rem; letter-spacing: 0.01em; }
+@utility type-title-md { font-family: var(--font-sans); font-weight: 600; font-size: 1rem; line-height: 1.5rem; letter-spacing: 0.01em; }
+@utility type-body-lg { font-family: var(--font-sans); font-weight: 400; font-size: 1rem; line-height: 1.625rem; }
+@utility type-body-md { font-family: var(--font-sans); font-weight: 400; font-size: 0.875rem; line-height: 1.375rem; }
+@utility type-body-md-strong { font-family: var(--font-sans); font-weight: 600; font-size: 0.875rem; line-height: 1.375rem; }
+@utility type-body-sm { font-family: var(--font-sans); font-weight: 500; font-size: 0.75rem; line-height: 1.125rem; }
+@utility type-label-md { font-family: var(--font-sans); font-weight: 700; font-size: 0.6875rem; line-height: 1rem; letter-spacing: 0.15em; text-transform: uppercase; }
+@utility type-label-sm { font-family: var(--font-sans); font-weight: 700; font-size: 0.625rem; line-height: 0.875rem; letter-spacing: 0.1em; text-transform: uppercase; }
+@utility type-label-button { font-family: var(--font-sans); font-weight: 700; font-size: 0.875rem; line-height: 1.25rem; letter-spacing: 0.05em; text-transform: uppercase; }
+@utility type-price-xl { font-family: var(--font-mono); font-weight: 700; font-size: 2.25rem; line-height: 2.5rem; }
+@utility type-price { font-family: var(--font-mono); font-weight: 700; font-size: 1.375rem; line-height: 1.75rem; }
+@utility type-mono-value { font-family: var(--font-mono); font-weight: 400; font-size: 0.875rem; line-height: 1.25rem; }
+@utility type-mono-address { font-family: var(--font-mono); font-weight: 400; font-size: 0.75rem; line-height: 1rem; }
+@utility type-mono-tag { font-family: var(--font-mono); font-weight: 700; font-size: 0.6875rem; line-height: 1rem; letter-spacing: 0.15em; text-transform: uppercase; }
+
+/* ---------------------------------------------------------------------------
+   Effects from the #282 implementation notes
+   --------------------------------------------------------------------------- */
+/* Primary button glow: soft at rest, stronger on hover */
+@utility glow-primary {
+  box-shadow: 0 0 16px rgb(249 115 22 / 25%);
+  /* Only with a real pointer: on touch screens a hover would stay stuck after a tap */
+  @media (hover: hover) {
+    &:hover:not(:disabled) { box-shadow: 0 0 24px rgb(249 115 22 / 45%); }
+  }
+}
+
+/* Subtle orange glow behind the top of a page (the "Overlay+Blur" layers in Figma) */
+@utility page-glow {
+  background-image: radial-gradient(ellipse 60% 420px at 50% -120px, rgb(249 115 22 / 9%), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+/* Faint dot grid for empty states */
+@utility dot-grid {
+  background-image: radial-gradient(rgb(227 226 229 / 3%) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Pulsing status dot on "Presale" / "Low stock" badges */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@utility animate-pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+
+/* Scanner: orange line sweeping across the camera frame (#287). The line is the top edge of a box
+   as tall as the frame, moved with transform so it stays smooth on cheap phones (#373). */
+@keyframes scan-line {
+  0%, 100% { transform: translateY(12%); }
+  50% { transform: translateY(88%); }
+}
+@utility animate-scan-line { animation: scan-line 2.4s ease-in-out infinite; }
+
+/* ---------------------------------------------------------------------------
+   Motion foundation (#361, part of #316). Things move like a ticket: printed, punched, stamped,
+   torn off, and prices flip like a departure board. The pieces that use these are in
+   components/motion. Every keyframe ends on the element's normal look, so with reduced motion
+   (rule at the bottom) the final state shows at once.
+   --------------------------------------------------------------------------- */
+@utility duration-fast { transition-duration: var(--motion-fast); }
+@utility duration-base { transition-duration: var(--motion-base); }
+@utility duration-slow { transition-duration: var(--motion-slow); }
+
+/* Scan line: the bottom edge of a box as tall as its parent, sweeping from the top to the bottom */
+@keyframes scan-sweep {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+
+/* Print-in: content appears from top to bottom behind a bright orange line (PrintIn) */
+@keyframes print-in {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes print-line {
+  from { transform: translateY(-100%); opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@utility print-in {
+  /* backwards, not both: once printed, nothing stays clipped (shadows, focus rings, menus) */
+  animation: print-in var(--print-ms, 400ms) linear var(--print-delay, 0ms) backwards;
+}
+@utility print-in-line {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border-bottom: 2px solid var(--primary);
+  background: linear-gradient(to top, rgb(249 115 22 / 30%), transparent 16px);
+  opacity: 0;
+  animation: print-line var(--print-ms, 400ms) linear var(--print-delay, 0ms) backwards;
+}
+/* The same print for a table row, whose cells can't be wrapped (PrintIn's timings: --print-ms and
+   --print-delay on the row). On phones the row is laid out as a card and prints as one box; as a
+   real table row, its cells print together, each with its part of the line. */
+@utility print-row {
+  position: relative;
+  animation: print-in var(--print-ms, 400ms) linear var(--print-delay, 0ms) backwards;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    border-bottom: 2px solid var(--primary);
+    background: linear-gradient(to top, rgb(249 115 22 / 30%), transparent 16px);
+    opacity: 0;
+    animation: print-line var(--print-ms, 400ms) linear var(--print-delay, 0ms) backwards;
+  }
+  @media (width >= 64rem) {
+    position: static;
+    animation: none;
+    &::after { content: none; }
+    & > td {
+      position: relative;
+      animation: print-in var(--print-ms, 400ms) linear var(--print-delay, 0ms) backwards;
+    }
+    & > td::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      border-bottom: 2px solid var(--primary);
+      background: linear-gradient(to top, rgb(249 115 22 / 30%), transparent 16px);
+      opacity: 0;
+      animation: print-line var(--print-ms, 400ms) linear var(--print-delay, 0ms) backwards;
+    }
+  }
+}
+
+/* Stamp: a rubber stamp landing at a slight angle (Stamp) */
+@keyframes stamp-land {
+  from { transform: scale(2) rotate(-18deg); opacity: 0; }
+  to { transform: rotate(-8deg); opacity: 0.9; }
+}
+@utility stamp {
+  display: inline-block;
+  padding: 6px 9px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: rgb(13 14 16 / 35%);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.9;
+  transform: rotate(-8deg);
+  animation: stamp-land 220ms var(--ease-snap) both;
+}
+
+/* Punch: something pops in, optionally with a ring bursting around it (punch-ring) */
+@keyframes punch-pop {
+  0% { transform: scale(0.5); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes punch-ring {
+  from { transform: scale(0.8); opacity: 0.9; }
+  to { transform: scale(2.1); opacity: 0; }
+}
+@utility punch {
+  animation: punch-pop 220ms ease-out;
+}
+@utility punch-ring {
+  position: relative;
+  animation: punch-pop 220ms ease-out;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--primary);
+    border-radius: 9999px;
+    pointer-events: none;
+    opacity: 0;
+    animation: punch-ring 360ms ease-out;
+  }
+}
+
+/* Marching dashes, for dashed SVG outlines (stroke-dasharray: 6 6) */
+@keyframes march {
+  to { stroke-dashoffset: -12; }
+}
+@utility animate-march { animation: march 0.6s linear infinite; }
+
+/* A dot that breathes slowly while something is waiting */
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.75); opacity: 0.45; }
+}
+@utility animate-breathe { animation: breathe 2.4s ease-in-out infinite; }
+
+/* RollingNumber: the old text rolls out and the new one rolls in, like a counter wheel */
+@keyframes roll-in {
+  from { transform: translateY(calc(70% * var(--roll, 1))); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes roll-out {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(calc(-70% * var(--roll, 1))); opacity: 0; }
+}
+@utility roll-in { animation: roll-in 130ms var(--ease-arrive) 70ms backwards; }
+@utility roll-out { animation: roll-out 70ms ease-in forwards; }
+
+/* FlapText: a character flips over like a departure-board flap */
+@keyframes flap-out {
+  from { transform: perspective(300px) rotateX(0); }
+  to { transform: perspective(300px) rotateX(-90deg); }
+}
+@keyframes flap-in {
+  from { transform: perspective(300px) rotateX(90deg); }
+  to { transform: perspective(300px) rotateX(0); }
+}
+@utility flap-out { animation: flap-out 80ms ease-in var(--flap-delay, 0ms) both; }
+@utility flap-in { animation: flap-in 120ms var(--ease-snap) calc(80ms + var(--flap-delay, 0ms)) both; }
+
+/* DrawnCheck: a tick that draws itself */
+@keyframes draw-check {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+@utility draw-check {
+  stroke-dasharray: 24;
+  animation: draw-check 220ms ease-out both;
+}
+
+/* CopyLiftOff: a faint copy of the copied text lifts off and fades */
+@keyframes lift-off {
+  from { transform: translateY(0); opacity: 0.7; }
+  to { transform: translateY(-14px); opacity: 0; }
+}
+@utility lift-off { animation: lift-off 260ms ease-out forwards; }
+
+/* TearOff: the two halves of a torn block, drawn over it while they fall away */
+@utility tear-piece {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+/* ---------------------------------------------------------------------------
+   Background, navbar, buttons and phone menu (#362)
+   --------------------------------------------------------------------------- */
+/* The still dots of the live background. DotField draws the lit ones on top, on the same 22px grid */
+@utility dot-field {
+  background-image: radial-gradient(rgb(227 226 229 / 7.5%) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+/* Buttons: pressing one bites two notches into its sides, like a punched ticket (110 ms) */
+@utility notched {
+  position: relative;
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--notch-bg, var(--background));
+    pointer-events: none;
+    transform: translateY(-50%) scale(0);
+    transition: transform 110ms var(--ease-snap);
+  }
+  /* Only the half inside the button is painted, so a notch never covers what is next to the button */
+  &::before { left: -6px; clip-path: inset(0 0 0 50%); }
+  &::after { right: -6px; clip-path: inset(0 50% 0 0); }
+  &:active:not(:disabled)::before, &:active:not(:disabled)::after { transform: translateY(-50%) scale(1); }
+}
+
+/* A notch shows the surface the button sits on: cards, popups and muted panels pass their color down */
+.bg-card { --notch-bg: var(--card); }
+.bg-popover { --notch-bg: var(--popover); }
+.bg-muted { --notch-bg: var(--muted); }
+
+/* Phone menu: a sheet that drops over the page from under the navbar while the page dims */
+@keyframes sheet-in { from { transform: translateY(-100%); } }
+@keyframes sheet-out { to { transform: translateY(-100%); } }
+@keyframes dim-in { from { opacity: 0; } }
+@keyframes dim-out { to { opacity: 0; } }
+@utility sheet-in { animation: sheet-in 220ms var(--ease-arrive) both; }
+@utility sheet-out { animation: sheet-out 140ms ease-in both; }
+@utility dim-in { animation: dim-in 200ms ease-out both; }
+@utility dim-out { animation: dim-out 140ms ease-in both; }
+
+/* ---------------------------------------------------------------------------
+   Messages, text boxes, transaction status and network banner (#364)
+   --------------------------------------------------------------------------- */
+@keyframes unfold-in { from { grid-template-rows: 0fr; } }
+@keyframes edge-draw { from { transform: scaleY(0); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes nudge {
+  35% { transform: translateX(4px); }
+  70% { transform: translateX(-3px); }
+}
+/* Opens a block from nothing to its own height when it appears. Put the content in one child with
+   min-h-0 and overflow-hidden. */
+@utility unfold-in {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: unfold-in 180ms var(--ease-arrive) backwards;
+}
+@utility fade-in { animation: fade-in 150ms ease-out backwards; }
+
+/* Messages (Alert): the coloured edge draws itself, the message opens out from it and its text
+   fades in. Errors also nudge sideways once, so they get noticed. */
+@utility alert-in {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: unfold-in 180ms var(--ease-arrive) backwards;
+  &[data-tone="error"] { animation: unfold-in 180ms var(--ease-arrive) backwards, nudge 220ms ease-in-out 260ms; }
+  & [data-slot="alert-edge"] { transform-origin: top; animation: edge-draw 100ms ease-out backwards; }
+  & [data-slot="alert-body"] > * { animation: fade-in 140ms ease-out 110ms backwards; }
+}
+/* The copy of a message that folds away after the message is gone: nothing in it animates again,
+   and what doesn't fit any more is hidden as it closes */
+.folding-away, .folding-away * { animation: none !important; }
+.folding-away > * { overflow: hidden; }
+
+/* Transaction receipt: each step prints a new line from left to right (160 ms) */
+@keyframes print-across { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@utility print-across { animation: print-across 160ms linear backwards; }
+/* The jagged bottom edge of a finished receipt, torn from left to right */
+@keyframes tear-across { from { transform: scaleX(0); } }
+@utility receipt-tear {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 8px;
+  background:
+    linear-gradient(-45deg, transparent 5px, var(--receipt, #ecebe6) 0) 0 0 / 10px 8px repeat-x,
+    linear-gradient(45deg, transparent 5px, var(--receipt, #ecebe6) 0) 0 0 / 10px 8px repeat-x;
+  transform-origin: left;
+  animation: tear-across 200ms var(--ease-arrive) 160ms backwards;
+}
+@utility shake-once { animation: nudge 240ms ease-in-out 160ms; }
+
+/* Wrong network banner: hazard stripes sweep across it once as it comes down, like a barrier */
+@keyframes hazard-sweep {
+  from { background-position: 0 0; opacity: 1; }
+  80% { opacity: 1; }
+  to { background-position: 120px 0; opacity: 0; }
+}
+@utility hazard-sweep {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(-45deg, rgb(249 115 22 / 26%) 0 12px, transparent 12px 24px);
+    opacity: 0;
+    animation: hazard-sweep 600ms linear;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Page changes (#363)
+   --------------------------------------------------------------------------- */
+/* Every page's content fades in briefly when the page opens */
+@keyframes page-in { from { opacity: 0; } }
+@layer base {
+  main { animation: page-in 160ms ease-out backwards; }
+}
+
+/* Opening an event from its card, and going back to the card (only these page changes animate):
+   the picture flies from one to the other in 300 ms (SharedPicture moves the real picture, so it
+   is cropped and sharp at every size) while the old page's content fades out in 140 ms and the
+   new page's fades in over 200 ms, from 120 ms (PageMain). Browsers without view transitions just
+   change pages. */
+@keyframes page-out { to { opacity: 0; } }
+::view-transition-old(.page-leave) { animation: page-out 140ms ease-in both; }
+::view-transition-new(.page-arrive) { animation: page-in 200ms linear 120ms both; }
+/* The flying picture is the new page's, drawn above both pages: its frame follows it as it moves,
+   the picture it took off from is hidden, and the page change lasts until it lands */
+@keyframes picture-flight { from { opacity: 1; } }
+::view-transition-group(.event-picture) { z-index: 1; animation: none; }
+::view-transition-old(.event-picture) { animation: none; opacity: 0; }
+::view-transition-new(.event-picture) { width: 100%; height: 100%; animation: picture-flight 300ms; }
+/* The navbar is the same on both pages: it stays in place, above the pages and the picture */
+:root:active-view-transition-type(event-picture) [data-site-header] { view-transition-name: site-header; }
+::view-transition-group(site-header) { z-index: 2; animation: none; }
+::view-transition-old(site-header) { animation: none; opacity: 0; }
+::view-transition-new(site-header) { animation: none; }
+/* Over a picture, what isn't part of it (the hero's title, a card's stock badge) fades in once
+   the picture has landed */
+@utility after-flight { animation: page-in 200ms ease-out backwards; }
+:root:active-view-transition .after-flight { animation-play-state: paused; }
+/* The pages' content doesn't also fade in on its own while they change */
+:root:active-view-transition main { animation-duration: 0s; }
+
+/* ---------------------------------------------------------------------------
+   Loading placeholders and empty states (#365)
+   --------------------------------------------------------------------------- */
+/* Placeholders wait 250 ms before they show (PLACEHOLDER_DELAY_MS in lib/motion.ts), then fade in,
+   so a page that answers faster goes straight to its content without a flash. Put it on the
+   outermost box of a placeholder (the one with role="status" or aria-busy). useHeldLoading keeps
+   them on screen at least 500 ms once they show. */
+@keyframes placeholder-in { from { opacity: 0; } }
+@utility placeholder-in { animation: placeholder-in 200ms ease-out 250ms backwards; }
+
+/* Placeholders (Skeleton) don't blink: a soft orange band sweeps down the box like the scanner
+   line, every 1.2 s. The band is the bottom 46 px of a layer as tall as the box, moved from just
+   above the box to just below it. At rest it's hidden, so with reduced motion the shapes are still. */
+@keyframes skeleton-sweep {
+  from { transform: translateY(-100%); opacity: 1; }
+  to { transform: translateY(46px); opacity: 1; }
+}
+@utility skeleton-sweep {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      transparent calc(100% - 46px),
+      rgb(249 115 22 / 9%) calc(100% - 18px),
+      rgb(249 115 22 / 35%) calc(100% - 2px),
+      transparent
+    );
+    opacity: 0;
+    animation: skeleton-sweep 1.2s linear infinite;
+  }
+}
+
+/* Empty states: the icon (first child) drops in like a ticket stub and settles with a small
+   bounce, a thin orange outline draws itself around the box and fades back to its grey border,
+   and the rest rises in after it, 60 ms apart: about a second in all, so it reads as an arrival */
+@property --outline-drawn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes stub-drop { from { transform: translateY(-18px) rotate(-10deg); opacity: 0; } }
+@keyframes outline-draw {
+  from { --outline-drawn: 0deg; opacity: 1; }
+  70% { --outline-drawn: 360deg; opacity: 1; }
+  to { --outline-drawn: 360deg; opacity: 0; }
+}
+@keyframes rise-in { from { transform: translateY(6px); opacity: 0; } }
+@keyframes stamp-on { from { transform: scale(1.6) rotate(-10deg); opacity: 0; } }
+@utility empty-arrive {
+  position: relative;
+  /* Laid over the box's own border, shown only as far round as it has been drawn */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid var(--primary);
+    border-radius: inherit;
+    pointer-events: none;
+    mask-image: conic-gradient(#000 var(--outline-drawn), transparent 0);
+    opacity: 0;
+    animation: outline-draw 1100ms ease-out 80ms backwards;
+  }
+  & > * { animation: rise-in 320ms var(--ease-arrive) 220ms backwards; }
+  & > :first-child { animation: stub-drop 420ms var(--ease-snap) backwards; }
+  /* No results (#366): the icon is stamped on instead */
+  &[data-arrive="stamp"] > :first-child { animation: stamp-on 320ms var(--ease-snap) backwards; }
+  & > :nth-child(3) { animation-delay: 280ms; }
+  & > :nth-child(4) { animation-delay: 340ms; }
+  & > :nth-child(n + 5) { animation-delay: 400ms; }
+}
+
+/* ---------------------------------------------------------------------------
+   Events page (#366)
+   --------------------------------------------------------------------------- */
+/* Refresh: the icon makes one full turn per refresh */
+@keyframes turn-once { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@utility turn-once { animation: turn-once 520ms cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* ---------------------------------------------------------------------------
+   Event page and buying (#367)
+   --------------------------------------------------------------------------- */
+/* Opened without a card to fly from, the picture comes into focus like a photo developing */
+@keyframes photo-develop { from { filter: blur(14px) brightness(0.35) saturate(0.5); transform: scale(1.07); } }
+@utility photo-develop { animation: photo-develop 480ms ease-out backwards; }
+/* Hero text: the tag slides in, the title's words rise through a mask, the date and venue fade in */
+@keyframes slide-in-left { from { transform: translateX(-12px); opacity: 0; } }
+@keyframes word-rise { from { transform: translateY(115%); } }
+/* While the picture flies in from the card (#363), the hero's own arrival waits for it */
+:root:active-view-transition [data-hero-arrival] * { animation-play-state: paused; }
+/* The availability bar grows to its width */
+@keyframes bar-grow { from { transform: scaleX(0); } }
+/* Phones: the buy bar slides up from the bottom */
+@keyframes slide-up { from { transform: translateY(100%); } }
+
+/* Success: the ticket prints out of a slot in steps (0.5 s), then its stub tears off along the
+   perforation, scattering a few paper bits. The final state is the torn ticket. */
+@keyframes ticket-print {
+  from { clip-path: inset(0 -24px 100% -24px); transform: translateY(-6px); }
+  to { clip-path: inset(0 -24px -40px -24px); transform: none; }
+}
+@keyframes stub-tear { to { transform: translate(9px, 3px) rotate(5deg); } }
+@keyframes paper-bit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(var(--bit-x), var(--bit-y)) scale(0.4); }
+}
+@utility ticket-print { animation: ticket-print 520ms steps(9, end) both; }
+@utility stub-tear { animation: stub-tear 220ms var(--ease-snap) 580ms both; }
+@utility paper-bit { opacity: 0; animation: paper-bit 360ms ease-out 580ms; }
+
+/* ---------------------------------------------------------------------------
+   Marketplace (#368)
+   --------------------------------------------------------------------------- */
+/* Over the cap, the bar presses against the post */
+@keyframes cap-press { 40% { transform: scaleX(1.025); } }
+/* The price changed: the bar slides from the old share of the cap (--cap-from) to the new one */
+@keyframes cap-slide { from { width: var(--cap-from); } }
+/* Sorting: a card that moves is picked up (a little bigger, with a shadow) and put down again */
+@keyframes shuffle-lift { 50% { scale: 1.03; filter: drop-shadow(0 14px 18px rgb(0 0 0 / 50%)); } }
+/* A cancelled listing tears off along a jagged right edge */
+@utility torn-edge {
+  mask:
+    linear-gradient(#000 0 0) left / calc(100% - 8px) 100% no-repeat,
+    conic-gradient(from 45deg at left, #000 90deg, transparent 0) right / 8px 12px repeat-y;
+}
+/* A message slides in under the field it's about */
+@keyframes slide-down-in { from { transform: translateY(-4px); opacity: 0; } }
+/* "was 22.00": the line through the old price draws itself */
+@keyframes strike-draw { from { transform: scaleX(0); } }
+
+/* ---------------------------------------------------------------------------
+   My Tickets (#369)
+   --------------------------------------------------------------------------- */
+/* Grid ↔ list: the new layout's cards rise in (the card sets the delay) */
+@keyframes deal-in { from { opacity: 0; translate: 0 10px; } }
+/* A holographic foil over the picture, where the pointer is on the card (--fx and --fy, 0 to 1) */
+@utility ticket-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    linear-gradient(115deg, transparent 24%, rgb(249 115 22 / 38%) 38%, rgb(110 200 255 / 32%) 50%, rgb(200 120 255 / 32%) 60%, transparent 74%),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 6%) 0 2px, transparent 2px 6px);
+  background-size: 300% 300%, auto;
+  background-position: calc(var(--fx, 0.5) * 100%) calc(var(--fy, 0.5) * 100%), 0 0;
+  transition: opacity 160ms;
+}
+/* ...and the card tilts toward the pointer, up to 2.5° each way. Mouse and pen only. The fade is
+   for switching the layout. */
+@utility ticket-tilt {
+  transition: transform 120ms ease-out, opacity 200ms ease-in;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { transform: perspective(800px) rotateX(calc((0.5 - var(--fy, 0.5)) * 5deg)) rotateY(calc((var(--fx, 0.5) - 0.5) * 5deg)); }
+    &:hover .ticket-foil { opacity: 0.95; }
+  }
+  /* Reduced motion: no tilt, and the foil stays still */
+  @media (prefers-reduced-motion: reduce) {
+    &:hover { transform: none; }
+    & .ticket-foil { background-position: 50% 50%, 0 0; }
+  }
+}
+/* An expired code's "Regenerate code" glows once */
+@keyframes glow-once {
+  from { box-shadow: 0 0 0 0 rgb(249 115 22 / 70%); }
+  to { box-shadow: 0 0 0 14px rgb(249 115 22 / 0%); }
+}
+/* How it works: a dashed line joins the steps when they're in a row (the cards cover it) */
+@utility steps-line {
+  position: relative;
+  @media (width >= 48rem) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 16%;
+      top: 42px;
+      border-top: 1.5px dashed rgb(249 115 22 / 45%);
+      transform-origin: left;
+      animation: bar-grow 420ms linear backwards;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Profile (#370)
+   --------------------------------------------------------------------------- */
+/* After saving, an orange line sweeps under each changed field, then fades */
+@keyframes save-sweep {
+  from { transform: scaleX(0); opacity: 1; }
+  45% { transform: scaleX(1); opacity: 1; }
+  to { transform: scaleX(1); opacity: 0; }
+}
+/* Request access: the paper plane flies up and out of the button */
+@keyframes plane-fly { to { transform: translate(34px, -22px) rotate(-14deg); opacity: 0; } }
+
+/* ---------------------------------------------------------------------------
+   Sign in and sign up (#371)
+   --------------------------------------------------------------------------- */
+/* Connect wallet: hovering (or focusing) the button tips the wallet open and its dot glows */
+[data-wallet-icon] > svg { transition: rotate 160ms var(--ease-arrive), translate 160ms var(--ease-arrive); }
+[data-wallet-dot] { transition: box-shadow 160ms; }
+[data-connect-card]:has([data-connect]:hover, [data-connect]:focus-visible) [data-wallet-icon] > svg { rotate: -12deg; translate: 0 -1px; }
+[data-connect-card]:has([data-connect]:hover, [data-connect]:focus-visible) [data-wallet-dot] { box-shadow: 0 0 10px 2px rgb(249 115 22 / 60%); }
+
+/* Waiting for your signature: a dashed line from your wallet to NFTokenPass, dots travelling along
+   it. Signed joins it in green; cancelled breaks it in two. */
+@utility handshake-half {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--muted-foreground) 0 4px, transparent 4px 8px);
+  transition: transform 200ms var(--ease-arrive), background 200ms;
+}
+[data-handshake="signed"] [data-half] { background: var(--success); }
+[data-handshake="failed"] [data-half] { background: var(--destructive); }
+[data-handshake="failed"] [data-half="left"] { transform: translateX(-8px) rotate(-6deg); }
+[data-handshake="failed"] [data-half="right"] { transform: translateX(8px) rotate(6deg); }
+@keyframes handshake-travel {
+  0% { left: 0; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { left: calc(100% - 6px); opacity: 0; }
+}
+@utility handshake-dot {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+  opacity: 0;
+  animation: handshake-travel 1.4s linear infinite;
+}
+
+/* Choosing Attendee or Organizer: one orange frame slides to the chosen option */
+@utility choice-frame {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 1;
+  pointer-events: none;
+  border: 1px solid rgb(249 115 22 / 40%);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 16px var(--primary-tint);
+  transition: translate 180ms var(--ease-arrive), height 180ms var(--ease-arrive);
+}
+
+/* ---------------------------------------------------------------------------
+   Create event (#372)
+   --------------------------------------------------------------------------- */
+/* Moving between steps: out the way you're going, in from the other side (--step-dir: 1 or -1) */
+@keyframes step-out { to { opacity: 0; translate: calc(var(--step-dir, 1) * -24px) 0; } }
+@keyframes step-in { from { opacity: 0; translate: calc(var(--step-dir, 1) * 24px) 0; } }
+/* A new cover image develops from dark and blurred to sharp */
+@keyframes cover-develop {
+  from { filter: brightness(0.15) blur(10px) saturate(0); }
+  50% { filter: brightness(0.6) blur(3px) saturate(0.4); }
+}
+/* A padlock's shackle (the icon's path): dropped shut, or lifted and dropped again on hover */
+@keyframes shackle-shut { from { translate: 0 -5px; } }
+@keyframes shackle-lift { 35%, 70% { translate: 0 -4px; } }
+[data-lock-note]:hover svg.lucide-lock > path { animation: shackle-lift 420ms var(--ease-arrive); }
+
+/* ---------------------------------------------------------------------------
+   Scanner (#373)
+   --------------------------------------------------------------------------- */
+/* A code is found: the corners flash once after snapping in */
+@keyframes corner-flash { 50% { opacity: 0.35; } }
+/* The screen edge glows in the result's colour (--gate), like the light on a gate */
+@keyframes gate-glow {
+  from { box-shadow: inset 0 0 0 3px var(--gate), inset 0 0 56px color-mix(in srgb, var(--gate) 45%, transparent); }
+  to { box-shadow: inset 0 0 0 3px transparent, inset 0 0 56px transparent; }
+}
+/* The result comes out of the camera frame like a ticket handed over (transform-origin: the frame's middle) */
+@keyframes hand-over { from { opacity: 0; scale: 0.55; rotate: -3deg; } }
+/* Checked in: green spreads out from the punched hole (top right) */
+@keyframes green-spread {
+  from { clip-path: circle(0 at calc(100% - 23px) 23px); }
+  to { clip-path: circle(150% at calc(100% - 23px) 23px); }
+}
+/* The waiting button fills like a progress bar while the network confirms: quickly at first, never full */
+@keyframes wait-fill {
+  from { scale: 0 1; }
+  to { scale: 0.9 1; }
+}
+
+/* ---------------------------------------------------------------------------
+   Admin (#374)
+   --------------------------------------------------------------------------- */
+/* Switching tabs: the panel slides 12 px in from the side you moved towards (--tab-dir: 1 or -1) */
+@keyframes tab-in { from { opacity: 0; translate: calc(var(--tab-dir, 1) * 12px) 0; } }
+/* Table rows (MotionRows): a row folds away or opens as its cells' padding and content close up */
+@keyframes cell-fold { to { padding-top: 0; padding-bottom: 0; opacity: 0; } }
+@keyframes cell-fold-inner { to { grid-template-rows: 0fr; } }
+@keyframes cell-open { from { padding-top: 0; padding-bottom: 0; opacity: 0; } }
+@keyframes cell-open-inner { from { grid-template-rows: 0fr; } }
+tr[data-row="folding"] > td { animation: cell-fold 200ms ease-in forwards; }
+tr[data-row="folding"] > td > div { animation: cell-fold-inner 200ms ease-in forwards; }
+tr:is([data-row="opening"], [data-row="printing"]) > td { animation: cell-open 300ms var(--ease-arrive) backwards; }
+tr:is([data-row="opening"], [data-row="printing"]) > td > div { animation: cell-open-inner 300ms var(--ease-arrive) backwards; }
+tr[data-row] > td > div > div { overflow: hidden; }
+/* The same for a list of rows (MotionRows as="li", #443): the item itself closes up or opens */
+li[data-row="folding"] { animation: cell-fold 200ms ease-in forwards; }
+li[data-row="folding"] > div { animation: cell-fold-inner 200ms ease-in forwards; }
+li[data-row="opening"] { animation: cell-open 300ms var(--ease-arrive) backwards; }
+li[data-row="opening"] > div { animation: cell-open-inner 300ms var(--ease-arrive) backwards; }
+li[data-row] > div > div { overflow: hidden; }
+/* A decision prints into its table like a receipt line, after it opens */
+tr[data-row="printing"] > td > div > div { animation: print-in 400ms linear 120ms backwards; }
+/* Refresh: the arrows turn once */
+@keyframes spin-once { to { rotate: 360deg; } }
+
+/* Edit settings panel: while it's open, an orange light runs clockwise round its edge (5 s a lap,
+   from the middle of the side facing the page) over a faint orange edge, and glows into the panel
+   as it passes. It fades in once the panel has grown and fades out, still running, as it shrinks
+   back. The glow sits under the panel's content and the edge over it; neither takes the pointer.
+   With reduced motion only the faint edge shows. */
+@property --light-turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes light-lap { to { --light-turn: 1turn; } }
+.panel-light {
+  --light-faint: color-mix(in oklab, var(--primary) 30%, transparent);
+  /* The tail starts 110° behind the head; the head starts on the left, at 270° */
+  --light-tail: from calc(160deg + var(--light-turn));
+  position: absolute;
+  inset: 0 0 0 -1px; /* over the panel's left border too */
+  pointer-events: none;
+  animation: light-lap 5s linear infinite paused;
+}
+.panel-light[data-light] { animation-play-state: running; }
+.panel-light > * { position: absolute; inset: 0; opacity: 0; transition: opacity 240ms ease-in; }
+.panel-light[data-light="on"] > * { opacity: 1; transition: opacity 400ms var(--ease-arrive); }
+/* A ring: the box with its padding box cut out of the middle */
+.panel-light-edge, .panel-light-glow > span {
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.panel-light-edge {
+  z-index: 1;
+  padding: 1.5px;
+  background: conic-gradient(var(--light-tail), var(--light-faint) 0deg, var(--primary) 104deg, #fed7aa 109deg, var(--light-faint) 110deg);
+}
+.panel-light-glow { z-index: -1; filter: blur(10px); }
+.panel-light-glow > span {
+  position: absolute;
+  inset: 0;
+  padding: 8px;
+  background: conic-gradient(var(--light-tail), transparent 30deg, color-mix(in oklab, var(--primary) 60%, transparent) 106deg, transparent 112deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-light-edge { background: var(--light-faint); }
+  .panel-light-glow { display: none; }
+}
+
+/* Respect reduced motion everywhere: animations and transitions jump to their end, without delay */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* ...and pages change at once */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

@@ -1,0 +1,224 @@
+# Runs every pull request's checks automatically, one job per package, so a
+# single failure never hides the others. See issue #253 and sub-issues
+# #254-#257 and #281.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the previous run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Contract tests (hardhat) - sub-issue #254
+  contracts:
+    name: Contracts tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/contracts/package-lock.json
+      - run: npm ci
+      - run: npx hardhat test
+
+  # Type-check the API (prisma client first) - sub-issue #255
+  api-typecheck:
+    name: API type-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+
+  # Type-check, lint and build the web app - sub-issues #255 and #256
+  web-checks:
+    name: Web lint, type-check & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run build
+        env:
+          # Placeholder so the build never needs real secrets
+          NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ci-placeholder
+
+  # Frontend tests (vitest) - sub-issue #257
+  web-tests:
+    name: Web tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/web/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  # Backend tests (vitest) - sub-issue #281
+  api-tests:
+    name: API tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    services:
+      # Matches services/api/docker-compose.test.yml
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: nft_ticketing_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d nft_ticketing_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm test
+
+  # End-to-end tests (Playwright): the whole app on a fresh local chain - sub-issue #337
+  e2e:
+    name: End-to-end tests (${{ matrix.project }}, part ${{ matrix.shard }} of 2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Desktop and phone, each split in two by test file: four jobs side by side, a quarter of the tests each
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone]
+        shard: [1, 2]
+    services:
+      # Same settings as e2e/docker-compose.yml. The stack makes its nft_ticketing_e2e database here
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: e2e_user
+          POSTGRES_PASSWORD: e2e_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U e2e_user -d postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Only when the app, the API, the contracts or the tests changed
+      - name: Check what changed
+        id: changes
+        run: |
+          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- services packages e2e .github/workflows/ci.yml; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No app, API, contract or test changes: the end-to-end tests are skipped."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.changes.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            packages/contracts/package-lock.json
+            services/api/package-lock.json
+            services/web/package-lock.json
+            e2e/package-lock.json
+
+      - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          npm ci --prefix packages/contracts
+          npm ci --prefix services/api
+          npm ci --prefix services/web
+          npm ci --prefix e2e
+
+      - name: Cache the Playwright browser
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+
+      - name: Cache the Next.js build cache
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: services/web/.next/cache
+          key: next-e2e-${{ runner.os }}-${{ hashFiles('services/web/package-lock.json') }}-${{ github.sha }}-${{ matrix.project }}-${{ matrix.shard }}
+          restore-keys: next-e2e-${{ runner.os }}-${{ hashFiles('services/web/package-lock.json') }}-
+
+      - name: Install Chromium
+        if: steps.changes.outputs.run == 'true'
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the end-to-end tests
+        if: steps.changes.outputs.run == 'true'
+        working-directory: e2e
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
+
+      # Traces and screenshots of the failed tests only, plus the stack's logs
+      - name: Upload the failures
+        if: failure() && steps.changes.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-${{ matrix.project }}-${{ matrix.shard }}
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+            e2e/.stack/logs/
+          retention-days: 7
+          include-hidden-files: true
