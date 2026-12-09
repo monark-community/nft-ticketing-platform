@@ -47,6 +47,10 @@ since `main` was last updated (#237, Oct 11).
 - **Hosting:** the web app on Vercel and the API on Render, with the API reached through the web
   app's own address (#473); the Sepolia deploy setup (#482); Sepolia reads through Pinax (#317,
   #475).
+- **Handoff:** Swagger API documentation at `/api/docs` (#SWAGGER); the requirements, system
+  architecture, smart contract, API and database design documents, their diagrams and a handoff page
+  in `docs/` (#DOCS); and the Sepolia file the OpenZeppelin upgrades plugin needs for future
+  upgrades (#MANIFEST).
 
 ### Changed
 
@@ -71,3 +75,4 @@ since `main` was last updated (#237, Oct 11).
   their organizer (#249, #388).
 - Smaller fixes on the Events page, the event page, the create event form and the organizer
   dashboard (#384, #389, #434, #463, #469, #470, #471, #472).
+- The security policy's "Report a Vulnerability" link (#SECURITY).
