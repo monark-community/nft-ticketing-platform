@@ -13,6 +13,7 @@ type Layer = {
 
 // The mount path of a sub-router in src/routes/index.ts, from Express 4's layer regexp
 // (for example ^\/auth\/?(?=\/|$) for router.use('/auth', ...))
+// This reads Express 4 internals: update it when the API moves to Express 5.
 function mountPath(layer: Layer): string {
   const match = layer.regexp?.source.match(/^\^\\\/([\w-]+)\\\/\?\(\?=\\\/\|\$\)$/);
   if (!match) throw new Error(`Can't read the mount path of ${layer.regexp}`);
