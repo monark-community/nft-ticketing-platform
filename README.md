@@ -25,10 +25,10 @@ NFTokenPass is an NFT ticketing platform designed to fix common issues like scal
 
 ## Team & Roles
 
-* **Abd-Ennour Souit:** Smart Contract Developer 
-* **Yassine Hassoune:** Smart Contract Developer 
+* **Abd-Ennour Souit:** Tech Lead, Smart Contract & Full-Stack Developer
+* **Yassine Hassoune:** Smart Contract Developer & QA
 * **Liam Madgett:** Backend & Database Developer 
-* **Dan Dushime:** Frontend Developer 
+* **Dan Dushime:** Frontend Developer & QA
 * **Zach Shewan:** DevOps & Database Developer
 
 ---
@@ -77,8 +77,12 @@ nft-ticketing-platform/
 │           ├── hooks/            # React hooks
 │           └── lib/              # Wallet setup, helpers
 ├── e2e/                          # End-to-end tests (Playwright), see e2e/README.md
+├── docs/                         # Design documents, diagrams and the handoff page, see docs/README.md
 ├── docker-compose.yml            # Local Docker setup (api + web + db)
-└── DOCKER.md                     # Docker usage and deployment guide
+├── DOCKER.md                     # Docker usage and deployment guide
+├── DEPLOYMENT.md                 # Hosting on Vercel and Render
+├── CHANGELOG.md                  # What changed in each release
+└── SECURITY.md                   # How to report a security issue
 ```
 
 ---
@@ -209,7 +213,7 @@ The admin promote/revoke endpoints check `hasRole()` through `RPC_URL` before up
 
 ### Local Blockchain Development
 
-To run the smart contracts on a local blockchain, deploy them, and connect MetaMask, see the [contracts README](./packages/contracts/README.md). For upgrading or locking the deployed contract, see [UPGRADES.md](./packages/contracts/UPGRADES.md).
+To run the whole app on a local blockchain, run `npm run dev:fresh` in `packages/contracts`, then `npm run dev` in `services/web`. `dev:fresh` starts a new local chain, deploys the contracts, starts the database and the API in Docker, and loads test data. To deploy the contracts yourself and connect MetaMask, see the [contracts README](./packages/contracts/README.md). For upgrading or locking the deployed contract, see [UPGRADES.md](./packages/contracts/UPGRADES.md).
 
 ### Running Without Docker
 
@@ -238,6 +242,7 @@ npm run dev                   # needs services/web/.env.local (see above)
 
 | Command | Description |
 |---------|-------------|
+| `npm run dev:fresh` | Start a new local chain, deploy the contracts, start the database and the API in Docker, and load test data |
 | `npx hardhat test` | Run all contract tests |
 | `npx hardhat node` | Start a local blockchain |
 | `npx hardhat run scripts/deploy.ts --network localhost` | Deploy locally and export the ABI to the frontend |
@@ -252,6 +257,8 @@ npm run dev                   # needs services/web/.env.local (see above)
 | `npm run db:migrate` | Create and apply a migration (development) |
 | `npm run db:migrate:deploy` | Apply existing migrations |
 | `npm run db:seed` | Seed local test users and events (pairs with the on-chain seed, see the [contracts README](./packages/contracts/README.md#local-test-data)) |
+| `npm run db:seed:mock` | Add mock events, tickets, listings and organizer requests on top of the seed |
+| `npm test` | Run the API tests (start their database first with `npm run test:db:up`, stop it with `npm run test:db:down`) |
 | `npm run db:studio` | Open Prisma Studio |
 
 **Web** (`services/web`)
@@ -261,6 +268,7 @@ npm run dev                   # needs services/web/.env.local (see above)
 | `npm run dev` | Start the development server |
 | `npm run build` / `npm start` | Build and run the production app |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the unit tests |
 
 **End-to-end tests** (`e2e`, see the [e2e README](./e2e/README.md))
 
@@ -271,7 +279,7 @@ npm run dev                   # needs services/web/.env.local (see above)
 
 ## Deployment
 
-The client demo runs the web app on Vercel and the API + PostgreSQL on Render. The web app proxies
+The hosted setup runs the web app on Vercel and the API + PostgreSQL on Render. The web app proxies
 `/api/*` to the API so sign-in stays same-origin and works in every browser. See
 [DEPLOYMENT.md](./DEPLOYMENT.md) for the host settings, environment variables, verification
 checklist and the remaining manual steps.
@@ -309,8 +317,12 @@ checklist and the remaining manual steps.
 ## Documentation
 
 - Docker setup and deployment guide: [DOCKER.md](./DOCKER.md)
+- Hosting on Vercel and Render: [DEPLOYMENT.md](./DEPLOYMENT.md)
+- API reference: Swagger UI at `/api/docs` on the running API; the OpenAPI description is at `/api/openapi.json`
 - Smart contracts: [packages/contracts/README.md](./packages/contracts/README.md)
 - Design documents, diagrams and handoff links (contracts on Sepolia, test accounts, seed data): [docs/README.md](./docs/README.md)
+- Release notes: [CHANGELOG.md](./CHANGELOG.md)
+- Reporting a security issue: [SECURITY.md](./SECURITY.md)
 
 
 ## Contribution
