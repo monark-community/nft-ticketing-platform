@@ -213,7 +213,7 @@ The admin promote/revoke endpoints check `hasRole()` through `RPC_URL` before up
 
 ### Local Blockchain Development
 
-To run the whole app on a local blockchain, run `npm run dev:fresh` in `packages/contracts`, then `npm run dev` in `services/web`. `dev:fresh` starts a new local chain, deploys the contracts, starts the database and the API in Docker, and loads test data. To deploy the contracts yourself and connect MetaMask, see the [contracts README](./packages/contracts/README.md). For upgrading or locking the deployed contract, see [UPGRADES.md](./packages/contracts/UPGRADES.md).
+To run the whole app on a local blockchain, run `npm run dev:fresh` in `packages/contracts`, then `npm run dev` in `services/web`. `dev:fresh` starts a new local chain, deploys the contracts, starts the database and the API in Docker, and loads test data. Before the first run, do the [one-time setup](./packages/contracts/README.md#one-time-setup): it points `services/api/.env` at the local chain and adds the test accounts to MetaMask. To deploy the contracts yourself, see the [contracts README](./packages/contracts/README.md). For upgrading or locking the deployed contract, see [UPGRADES.md](./packages/contracts/UPGRADES.md).
 
 ### Running Without Docker
 
